@@ -107,6 +107,16 @@ export interface Menu {
   selected: number; // where the cursor is
 }
 
+/** Your answer to a session, held a few seconds so you can undo it. See core/outbox.ts. */
+export interface Outgoing {
+  id: string;
+  kind: "choice" | "ok" | "reply";
+  text: string; // the option's label, or the message
+  state: "held" | "sending" | "failed";
+  until: number; // when it is sent, on the server's clock
+  error?: string; // why it was not sent
+}
+
 /** One time a session waited on you. */
 export interface WaitRecord {
   kind: Waiting["kind"];
@@ -146,6 +156,7 @@ export interface Session {
   waits: WaitRecord[]; // newest last, at most 20
   reports?: Report[]; // newest first
   crons?: Cron[]; // as of the session's last Stop event
+  outgoing?: Outgoing; // your answer, before it reaches the terminal
   menu?: Menu; // read from the terminal screen while the session waits
   suggestion?: string; // while idle: the next step Claude asked you to approve, in its words
   proposal?: Proposal | "pending"; // that next step summarised by Haiku; "pending" while the call runs

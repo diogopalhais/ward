@@ -1,7 +1,8 @@
 import { CornerDownLeft, LogOut, MessageSquare, Shrink, Square } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { promptId, turnId } from "../core/outbox.ts";
 import { toSync } from "../core/sync.ts";
-import type { Session } from "../core/types.ts";
+import type { Outgoing, Session } from "../core/types.ts";
 import { cn } from "@/lib/utils";
 import { useSessionServices } from "./Services.tsx";
 
@@ -30,9 +31,9 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
   useEffect(() => setSending(undefined), [shape]);
   if (!menu) return null;
 
-  async function choose(index: number, label: string) {
+  async function choose(index: number) {
     setSending(index);
-    const error = await act(s.key, { action: "choose", index, label });
+    const error = await act(s.key, { action: "choose", index, seen: promptId(s) });
     if (error) {
       setSending(undefined);
       onError(error);
@@ -50,7 +51,7 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
               disabled={sending !== undefined}
               data-shortcut="option"
               data-label={o.label}
-              onClick={() => (free ? onJump() : choose(i, o.label))}
+              onClick={() => (free ? onJump() : choose(i))}
               title={[o.label, o.detail].filter(Boolean).join("\n")}
               className={cn(
                 "grid w-full min-w-0 grid-cols-[1.25rem_1fr] items-baseline gap-x-1 rounded-md border border-border bg-card px-2 py-1.5 text-left text-[12px] transition-[background-color,border-color] hover:border-foreground/25 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-default",
@@ -71,6 +72,69 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * Your answer before it reaches the terminal: what it is, the seconds left, and
+ * the buttons to undo it or send it at once. When it could not be sent, it says
+ * why, and a message can go back to the reply field.
+ */
+export function OutgoingAnswer({ session: s, outgoing: out, now, onEdit, onError }: {
+  session: Session;
+  outgoing: Outgoing;
+  now: number;
+  onEdit: (text: string) => void;
+  onError: (m: string) => void;
+}) {
+  const undo = useRef<HTMLButtonElement>(null);
+  // The button you pressed is gone: keep the keyboard on this card.
+  useEffect(() => {
+    if (!demo && document.activeElement === document.body) undo.current?.focus({ preventScroll: true });
+  }, []);
+  const failed = out.state === "failed";
+  const seconds = Math.min(5, Math.max(1, Math.ceil((out.until - now) / 1000)));
+
+  async function send(action: "undo" | "sendNow") {
+    const error = await act(s.key, { action, id: out.id });
+    if (error) onError(error);
+    else if (action === "undo" && out.kind === "reply") onEdit(out.text);
+  }
+
+  const button =
+    "relative inline-flex h-7 shrink-0 items-center rounded-md border border-border bg-card px-2.5 text-[12px] transition-[background-color,color] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  return (
+    <div className="pointer-events-auto relative mt-2 rounded-md border border-border bg-card px-2.5 py-2">
+      <p role="status" className="sr-only">
+        {failed ? `Not sent. ${out.error}` : `Sending ${out.text} to ${s.title}. You can undo it.`}
+      </p>
+      <p aria-hidden title={out.text} className="flex min-w-0 gap-1.5 text-[12px] leading-[18px]">
+        <span className="min-w-0 truncate font-medium text-foreground">{out.text}</span>
+        {!failed && (
+          <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">{out.state === "sending" ? "Sending…" : `Sending in ${seconds} s`}</span>
+        )}
+      </p>
+      {failed && <p aria-hidden className="mt-0.5 text-[12px] leading-[18px] text-destructive">Not sent. {out.error}</p>}
+      {out.state !== "sending" && (
+        <div className="mt-2 flex items-center gap-1.5">
+          <button
+            ref={undo}
+            type="button"
+            data-shortcut="undo"
+            onClick={() => send("undo")}
+            title={failed ? undefined : "Take the answer back before it is sent (u)"}
+            className={cn(button, "text-foreground")}
+          >
+            {!failed ? "Undo" : out.kind === "reply" ? "Edit the message" : "Dismiss"}
+          </button>
+          {!failed && (
+            <button type="button" onClick={() => send("sendNow")} title="Send it without the wait" className={cn(button, "text-muted-foreground hover:text-foreground")}>
+              Send now
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -167,8 +231,8 @@ export function CloseButton({ session: s, onError }: { session: Session; onError
 }
 
 /** A field to send the next message to an idle session. */
-export function ReplyBox({ session: s, onError, onClose }: { session: Session; onError: (m: string) => void; onClose: () => void }) {
-  const [text, setText] = useState("");
+export function ReplyBox({ session: s, draft = "", onError, onClose }: { session: Session; draft?: string; onError: (m: string) => void; onClose: () => void }) {
+  const [text, setText] = useState(draft);
   const [sending, setSending] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   useEffect(() => input.current?.focus(), []);
@@ -177,7 +241,7 @@ export function ReplyBox({ session: s, onError, onClose }: { session: Session; o
     e?.preventDefault();
     if (!text.trim() || sending) return;
     setSending(true);
-    const error = await act(s.key, { action: "reply", text });
+    const error = await act(s.key, { action: "answer", kind: "reply", text, seen: turnId(s) });
     setSending(false);
     if (error) onError(error);
     else {
@@ -286,7 +350,7 @@ export function Suggestion({
 
   async function accept() {
     setSending(true);
-    const error = await act(s.key, { action: "reply", text: "yes" });
+    const error = await act(s.key, { action: "answer", kind: "ok", text: "yes", seen: turnId(s) });
     setSending(false);
     if (error) onError(error);
   }

@@ -16,6 +16,7 @@ import { DATA_DIR } from "./data-dir.ts";
 import { GitHub } from "./github.ts";
 import { HookStore } from "./hooks.ts";
 import { sessionWork } from "./work.ts";
+import { Outbox, promptId, turnId } from "./outbox.ts";
 import { readPlan } from "./plan.ts";
 import { hasPlan, readyPlan, saysStart, settlePlan, startPrompt } from "./plan-file.ts";
 import { firstSentence, suggestion } from "./suggest.ts";
@@ -31,7 +32,7 @@ import { fileDiff } from "./diff.ts";
 import { editors, openFile, openInEditor } from "./editor.ts";
 import { readJobs } from "./jobs.ts";
 import { ServiceScanner, type FoundService } from "./services.ts";
-import { exitChoice, keysFor, parseMenu, pressKeys, readScreen, typeText } from "./screen.ts";
+import { exitChoice, parseMenu, pickOption, pressKeys, readScreen, typeText } from "./screen.ts";
 import { ancestorIn, focus, forget, terminalOf } from "./terminal.ts";
 import { TranscriptReader } from "./transcript.ts";
 import type { Connection, Job, Project, Service, Session, SessionState, Snapshot } from "./types.ts";
@@ -110,6 +111,7 @@ export class Watcher {
   private found: FoundService[] = [];
   private servicesTimer?: ReturnType<typeof setTimeout>;
   private summarizer = new Summarizer(() => void this.tick());
+  private outbox = new Outbox(() => this.emit());
   private connection?: Connection;
   private firstScan = true;
   private scanned!: () => void;
@@ -148,6 +150,7 @@ export class Watcher {
     this.branchPrs.stop();
     clearInterval(this.usageTimer);
     clearTimeout(this.servicesTimer);
+    this.outbox.clear();
   }
 
   subscribe(listener: (s: Snapshot) => void) {
@@ -164,19 +167,68 @@ export class Watcher {
     await focus(await terminalOf(s.pid));
   }
 
-  /** Picks option `index` of the menu on screen, if the menu is still the one you saw. */
-  async choose(key: string, index: number, label: string) {
+  /** Answers the prompt with option `index`, after a hold that you can undo. `seen` is the promptId of the prompt on your screen. */
+  choose(key: string, index: number, seen: string) {
+    const s = this.actionable(key);
+    const option = s.menu?.options[index];
+    if (!option || promptId(s) !== seen) throw new Error("The prompt changed. Look at it again.");
+    this.outbox.hold(key, "choice", option.label, () => this.pick(key, index, seen));
+  }
+
+  /** Picks the option in the terminal, if the prompt there is still the one you saw. */
+  private async pick(key: string, index: number, seen: string) {
+    await this.fresh();
     const s = this.actionable(key);
     const terminal = await terminalOf(s.pid);
     const menu = parseMenu(await readScreen(terminal));
     if (!menu) throw new Error("The prompt is no longer open.");
-    if (menu.options[index]?.label !== label) throw new Error("The prompt changed. Look at it again.");
-    await pressKeys(terminal, keysFor(menu, index));
-    setTimeout(() => void this.tick(), 400);
+    if (promptId({ waiting: s.waiting, menu }) !== seen) throw new Error("The prompt changed. Look at it again.");
+    await pickOption(terminal, menu, index);
+    await sleep(400); // let the menu close, so the card does not offer it again
+    await this.fresh();
   }
 
-  /** Types a message into an idle session and sends it. */
+  /** Answers an idle session, after a hold that you can undo. `seen` is the turnId of the reply on your screen. */
+  answer(key: string, kind: "ok" | "reply", text: string, seen: string) {
+    const s = this.actionable(key);
+    if (!text.trim()) throw new Error("The message is empty.");
+    if (s.state !== "idle") throw new Error("You can reply only when the session is idle.");
+    if (turnId(s) !== seen) throw new Error("The session continued. Look at it again.");
+    this.outbox.hold(key, kind, text, async () => {
+      await this.fresh();
+      if (turnId(this.actionable(key)) !== seen) throw new Error("The session continued. Look at it again.");
+      await this.type(key, text);
+      await sleep(400);
+      await this.fresh();
+    });
+  }
+
+  undo(key: string, id: string) {
+    this.outbox.undo(key, id);
+  }
+
+  sendNow(key: string, id: string) {
+    return this.outbox.sendNow(key, id);
+  }
+
+  /** Reads every session again now, after the scan in progress. */
+  private async fresh() {
+    while (this.busy) await sleep(50);
+    await this.tick();
+  }
+
+  /** Types a message into an idle session and sends it at once. */
   async reply(key: string, text: string) {
+    this.free(key);
+    await this.type(key, text);
+  }
+
+  /** Throws while an answer is on its way: two texts typed at once would mix. */
+  private free(key: string) {
+    if (this.outbox.busy(key)) throw new Error("An answer is on its way to this session. Undo it, or wait until it is sent.");
+  }
+
+  private async type(key: string, text: string) {
     const s = this.actionable(key);
     const message = text.trim();
     if (!message) throw new Error("The message is empty.");
@@ -231,6 +283,7 @@ export class Watcher {
 
   /** Runs /compact in an idle session, typed as you would, so its slash menu picks it. */
   async compact(key: string) {
+    this.free(key);
     const s = this.actionable(key);
     if (s.state !== "idle") throw new Error("You can compact only when the session is idle.");
     const terminal = await terminalOf(s.pid);
@@ -247,6 +300,7 @@ export class Watcher {
    * does not always end a dev server's own children.
    */
   async close(key: string) {
+    this.free(key);
     const s = this.actionable(key);
     if (s.state !== "idle") throw new Error("You can close a session only when it is idle.");
     const services = this.found
@@ -269,7 +323,7 @@ export class Watcher {
         this.closing.delete(key);
         throw new Error("Claude Code asked something before it exits. Answer it in the terminal.");
       }
-      await pressKeys(terminal, keysFor(menu, choice));
+      await pickOption(terminal, menu, choice);
       break;
     }
     for (let i = 0; i < 25 && alive(s.pid); i++) await sleep(200);
@@ -363,7 +417,7 @@ export class Watcher {
   }
 
   snapshot(): Snapshot {
-    const sessions = [...this.tracked.values()].map((t) => t.session).sort((a, b) => a.startedAt - b.startedAt);
+    const sessions = [...this.tracked.values()].map((t) => ({ ...t.session, outgoing: this.outbox.get(t.session.key) })).sort((a, b) => a.startedAt - b.startedAt);
     const used = new Set(sessions.map((s) => s.projectKey));
     const projects = [...this.projects.values()].filter((p) => used.has(p.key)).sort((a, b) => a.firstSeen - b.firstSeen);
     return {
@@ -452,6 +506,11 @@ export class Watcher {
       await this.scan();
       if (this.firstScan) this.scanned();
       this.firstScan = false;
+      // You answered in the terminal, or the session ended: the held answer has no prompt left.
+      for (const [key, { session: s }] of this.tracked) {
+        const out = this.outbox.get(key);
+        if (out && (s.state === "ended" || (out.kind === "choice" && out.state !== "sending" && s.state !== "waiting"))) this.outbox.drop(key);
+      }
       const shown = new Set([...this.tracked.values()].map((t) => t.session.projectKey));
       await this.checkRepos(shown);
       this.connection = await readConnection();

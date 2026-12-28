@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { exitChoice, keysFor, parseMenu } from "../core/screen.ts";
+import { exitChoice, movesTo, parseMenu } from "../core/screen.ts";
 
 const screen = (name: string) => readFileSync(new URL(`./fixtures/${name}.txt`, import.meta.url), "utf8");
 
@@ -43,9 +43,9 @@ test("no menu while idle or working", () => {
 
 test("keys move from the cursor to the option, then press Enter", () => {
   const menu = parseMenu(screen("permission-second"))!;
-  assert.deepEqual(keysFor(menu, 3), ["down", "down", "enter"]);
-  assert.deepEqual(keysFor(menu, 0), ["up", "enter"]);
-  assert.deepEqual(keysFor(menu, 1), ["enter"]);
+  assert.deepEqual(movesTo(menu, 3), ["down", "down"]);
+  assert.deepEqual(movesTo(menu, 0), ["up"]);
+  assert.deepEqual(movesTo(menu, 1), []);
 });
 
 test("a narrow iTerm pane: wrapped options and empty cells read as NUL", () => {

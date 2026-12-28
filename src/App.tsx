@@ -13,7 +13,7 @@ import { hasRepoTab, ProjectRepo } from "./Repo.tsx";
 import { ChecksIcon, prStats } from "./Prs.tsx";
 import { useStored } from "./useStored.ts";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/tabs/tabs";
-import { CloseButton, CompactButton, MenuChoices, ReplyBox, ReplyButton, StopButton, Suggestion } from "./Actions.tsx";
+import { CloseButton, CompactButton, MenuChoices, OutgoingAnswer, ReplyBox, ReplyButton, StopButton, Suggestion } from "./Actions.tsx";
 import { ActivityPanel, RunningAgents } from "./Activity.tsx";
 import { Progress, useOpen } from "./Progress.tsx";
 import { Reports } from "./Reports.tsx";
@@ -606,6 +606,8 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
   const family = useContext(Family);
   const children = family.get(s.key) ?? [];
   const [replying, setReplying] = useState(false);
+  const [draft, setDraft] = useState(""); // a message you took back, to edit
+  const sending = !!s.outgoing && s.outgoing.state !== "failed";
   // Folded, a card keeps its title, status, summary and an open prompt's choices.
   const [open, setOpen] = useOpen(`ward.card.${s.key}`, true);
   const bodyId = `s-body-${s.key}`;
@@ -622,7 +624,8 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
   useEffect(() => {
     if (s.state !== "idle") setReplying(false);
   }, [s.state]);
-  const idle = s.state === "idle" && canJump(s);
+  // With an answer on its way, the card offers nothing else to send.
+  const idle = s.state === "idle" && canJump(s) && !sending;
   const ended = s.state === "ended";
   const jumpable = canJump(s);
 
@@ -745,7 +748,21 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
         <Summary session={s} />
         {!ended && <WorkFlow session={s} idle={idle} quiet={!!s.plan || !!s.suggestion} onError={fail} />}
         <SessionServices session={s} nested={nested} onError={fail} />
-        {s.state === "waiting" && jumpable && <MenuChoices session={s} onError={fail} onJump={jump} />}
+        {s.outgoing && (
+          <OutgoingAnswer
+            key={s.outgoing.id}
+            session={s}
+            outgoing={s.outgoing}
+            now={now}
+            onEdit={(text) => {
+              setDraft(text);
+              setReplying(true);
+              setOpen(true);
+            }}
+            onError={fail}
+          />
+        )}
+        {s.state === "waiting" && jumpable && !sending && <MenuChoices session={s} onError={fail} onJump={jump} />}
 
         {open && (
           <div id={bodyId}>
@@ -763,7 +780,17 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
             {idle && s.suggestion && (
               <Suggestion session={s} replying={replying} onReply={() => setReplying(true)} onJump={jump} onError={fail} />
             )}
-            {idle && replying && <ReplyBox session={s} onError={fail} onClose={() => setReplying(false)} />}
+            {idle && replying && (
+              <ReplyBox
+                session={s}
+                draft={draft}
+                onError={fail}
+                onClose={() => {
+                  setReplying(false);
+                  setDraft("");
+                }}
+              />
+            )}
 
             {s.activity && !ended && <RunningAgents sessionKey={s.key} agents={s.activity.agents} now={now} />}
 
