@@ -4,10 +4,16 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import type { IncomingMessage } from "node:http";
 import net from "node:net";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { devState, switchDev } from "./core/dev-branch.ts";
 import { connect } from "./core/connect.ts";
+import { DATA_DIR } from "./core/data-dir.ts";
+import { Alerts } from "./core/phone/alerts.ts";
+import { Devices } from "./core/phone/devices.ts";
+import { listen, phoneServer } from "./core/phone/server.ts";
+import { serve, tailscaleState } from "./core/phone/tailscale.ts";
 import { pickEditor } from "./core/editor.ts";
 import { loadPorts } from "./core/ports.ts";
 import { githubAccounts } from "./core/repo.ts";
@@ -40,10 +46,11 @@ function readJson(req: IncomingMessage): Promise<unknown> {
 }
 
 /** From ports.env. Main: the Ward in use every day, which the Toolbelt, hooks and status line use. Dev: a branch in progress, from scripts/dev.sh. */
-const { main: MAIN_PORT, dev: DEV_PORT, door } = loadPorts();
+const { main: MAIN_PORT, dev: DEV_PORT, phone, devPhone, door } = loadPorts();
 /** This server's port: the main one, unless scripts/dev.sh starts this as the dev server. */
 const PORT = Number(process.env.WARD_PORT) || MAIN_PORT;
 const IS_MAIN = PORT === MAIN_PORT;
+const PHONE_PORT = IS_MAIN ? phone : devPhone;
 /** Where port 80 arrives, when scripts/install-domain.sh is installed. Only the main server opens it. */
 const DOOR_PORT = IS_MAIN && existsSync("/etc/pf.anchors/dev.ward") ? door : 0;
 
@@ -125,11 +132,27 @@ function ward(): Plugin {
       void loadSettings().then((settings) => watcher.setSound(settings.sound));
       // A short system sound when a session starts waiting on you. Only the main server
       // plays it, so a dev server running beside it does not play it twice.
-      watcher.onAlert = () => {
+      watcher.onAlert = (session) => {
+        if (IS_MAIN) alerts.waiting(session);
         if (IS_MAIN && watcher.sound) execFile("afplay", ["-v", "0.6", "/System/Library/Sounds/Tink.aiff"], { timeout: 3000 }, () => {});
       };
       watcher.start();
-      server.httpServer?.once("close", () => watcher.stop());
+
+      // The page for your phone, on a port of its own: see core/phone/server.ts.
+      const devices = new Devices(join(DATA_DIR, IS_MAIN ? "phone.json" : "phone-dev.json"));
+      const alerts = new Alerts(devices, (key) => watcher.snapshot().sessions.find((s) => s.key === key));
+      const phones = phoneServer({ devices, actions: watcher, dir: join(server.config.root, "phone") });
+      let closePhones = () => {};
+      let closed = false;
+      void devices.load().then(() => {
+        if (!closed) closePhones = listen(phones, PHONE_PORT);
+      });
+      server.httpServer?.once("close", () => {
+        closed = true;
+        watcher.stop();
+        alerts.stop();
+        closePhones();
+      });
 
       openDoor();
 
@@ -367,6 +390,42 @@ function ward(): Plugin {
           () => {
             res.statusCode = 204;
             res.end();
+          },
+          (error: Error) => {
+            res.statusCode = 409;
+            res.setHeader("Content-Type", "text/plain; charset=utf-8");
+            res.end(error.message);
+          },
+        );
+      });
+
+      // The phone panel in the window: GET says how far the setup is, POST changes one part of it.
+      server.middlewares.use("/api/phone", (req, res) => {
+        const state = async () => ({
+          tailscale: await tailscaleState(PHONE_PORT),
+          code: devices.currentCode(),
+          details: devices.details,
+          devices: devices.list.map(({ id, name, addedAt, seenAt, push }) => ({ id, name, addedAt, seenAt, alerts: !!push })),
+        });
+        const change = async (body: any) => {
+          if (body?.action === "serve" && typeof body.on === "boolean") return serve(PHONE_PORT, body.on);
+          if (body?.action === "pair") return void devices.newCode();
+          if (body?.action === "remove" && typeof body.id === "string") return devices.remove(body.id);
+          if (body?.action === "details" && typeof body.on === "boolean") return devices.setDetails(body.on);
+          if (body?.action === "test") {
+            if (!(await alerts.send({ title: "Ward", body: "Alerts work on this phone" }))) throw new Error("No phone took the alert. Turn alerts on in Ward on your phone.");
+            return;
+          }
+          throw new Error("Unknown action.");
+        };
+        if (req.method !== "GET" && !allowed(req)) {
+          res.statusCode = 403;
+          return res.end();
+        }
+        (req.method === "GET" ? state() : readJson(req).then(change).then(state)).then(
+          (data) => {
+            res.setHeader("Content-Type", "application/json");
+            res.end(JSON.stringify(data));
           },
           (error: Error) => {
             res.statusCode = 409;

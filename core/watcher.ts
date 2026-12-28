@@ -678,6 +678,7 @@ export class Watcher {
     s.title = entry.name || r?.aiTitle || basename(entry.cwd);
 
     // Hooks add permission prompts, and the status line adds cost and context use.
+    if (entry.status === "idle" && entry.statusUpdatedAt) this.hooks.idle(entry.sessionId, entry.statusUpdatedAt);
     const hook = this.hooks.get(entry.sessionId);
     if (!s.waiting && hook?.waiting) s.waiting = hook.waiting;
     if (!r) s.waiting = hook?.waiting;

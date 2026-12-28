@@ -14,14 +14,14 @@ test("only WARD_ lines with a valid port count", () => {
   assert.deepEqual(parsePorts('# x\nWARD_A=1\n WARD_B="22" # note\nWARD_C=99999\nWARD_D=0\nOTHER=5\nWARD_E=x'), { WARD_A: 1, WARD_B: 22 });
 });
 
-test("your own file replaces the main and dev ports, for the server, sh and zsh alike", async () => {
+test("your own file replaces the ports, for the server, sh and zsh alike", async () => {
   const home = await mkdtemp(join(tmpdir(), "ward-home-"));
   const own = join(home, ".claude", "ward", "ports.env");
   const shell = (sh: string) =>
-    execFileSync(sh, ["-c", `WARD_REPO='${repo}'; . "$WARD_REPO/bin/ward-ports"; echo $WARD_MAIN_PORT $WARD_DEV_PORT $WARD_DOOR_PORT`], { env: { PATH: "/usr/bin:/bin", HOME: home } }).toString().trim();
+    execFileSync(sh, ["-c", `WARD_REPO='${repo}'; . "$WARD_REPO/bin/ward-ports"; echo $WARD_MAIN_PORT $WARD_DEV_PORT $WARD_PHONE_PORT $WARD_DEV_PHONE_PORT $WARD_DOOR_PORT`], { env: { PATH: "/usr/bin:/bin", HOME: home } }).toString().trim();
   const server = () => Object.values(loadPorts(own)).join(" ");
-  for (const read of [server, () => shell("/bin/sh"), () => shell("/bin/zsh")]) assert.equal(read(), "29273 29274 29275");
+  for (const read of [server, () => shell("/bin/sh"), () => shell("/bin/zsh")]) assert.equal(read(), "29273 29274 29276 29277 29275");
   await mkdir(join(home, ".claude", "ward"), { recursive: true });
   await writeFile(own, "WARD_MAIN_PORT=30001\nWARD_DOOR_PORT=1\n");
-  for (const read of [server, () => shell("/bin/sh"), () => shell("/bin/zsh")]) assert.equal(read(), "30001 29274 29275");
+  for (const read of [server, () => shell("/bin/sh"), () => shell("/bin/zsh")]) assert.equal(read(), "30001 29274 29276 29277 29275");
 });

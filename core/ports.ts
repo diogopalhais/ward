@@ -1,5 +1,5 @@
 // The ports Ward uses, from ports.env in this repo and ~/.claude/ward/ports.env,
-// which can replace the main and dev ports. The shell scripts read the same files.
+// which can replace every port except the door. The shell scripts read the same files.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -9,6 +9,8 @@ import { DATA_DIR } from "./data-dir.ts";
 export interface Ports {
   main: number; // the Ward in use every day
   dev: number; // a branch beside it, from scripts/dev.sh
+  phone: number; // the page for your phone, from the main server
+  devPhone: number; // the same from the dev server
   door: number; // where port 80 arrives, when scripts/install-domain.sh is installed
 }
 
@@ -33,6 +35,8 @@ export function loadPorts(own = join(DATA_DIR, "ports.env")): Ports {
   return {
     main: over.WARD_MAIN_PORT ?? base.WARD_MAIN_PORT!,
     dev: over.WARD_DEV_PORT ?? base.WARD_DEV_PORT!,
+    phone: over.WARD_PHONE_PORT ?? base.WARD_PHONE_PORT!,
+    devPhone: over.WARD_DEV_PHONE_PORT ?? base.WARD_DEV_PHONE_PORT!,
     door: base.WARD_DOOR_PORT!,
   };
 }

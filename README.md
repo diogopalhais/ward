@@ -51,7 +51,12 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 - **Run locally:** when a session's project has a `dev`, `start` or `serve` script in package.json, or a `dev` or `run` target in a Makefile, its card has a button that runs it in a new iTerm tab. While the project runs, the card links to it instead.
 - **Keyboard:** ↑ ↓ move between sessions, `a` allows, `d` denies, `u` takes an answer back, `s` takes the next step, `r` replies, `j` jumps, `l` runs the project locally, `.` stops, `n` starts a new session, `?` lists them all.
 
-Everything stays on your Mac. Ward asks GitHub for repo data through `gh`, and Claude Haiku for the Ok summaries through `claude`.
+### From your phone
+
+- **Answer away from your desk:** a page for your phone shows what waits on you first, with the same choices, Ok, reply and Undo. It cannot stop, close, run or merge anything.
+- **Alerts:** your phone shows one when a session has waited 10 seconds. It says only which project needs you, unless you choose to show the question. See [Answer from your phone](#answer-from-your-phone).
+
+Ward has no server of its own and no account. It asks GitHub for repo data through `gh`, and Claude Haiku for the Ok summaries through `claude`. If you turn on phone alerts, they go, encrypted, through the push service of your phone's maker, such as Apple's.
 
 ## Install
 
@@ -79,6 +84,19 @@ scripts/install.sh --uninstall  # remove all three
 - The `ward` command opens Ward from any terminal, and starts it first if needed. `ward stop` stops it.
 - An iTerm script adds Ward to the Toolbelt each time iTerm starts, and opens the Toolbelt in each window. It needs iTerm's Python runtime (**Scripts › Manage › Install Python Runtime**). Then tick **View › Toolbelt › Ward** once.
 - Run the script again after you move the folder, change Node or change a port.
+
+## Answer from your phone
+
+This is off until you set it up. It uses [Tailscale](https://tailscale.com), a private network between your own devices, so the page is not on the internet.
+
+1. Install Tailscale on your Mac and on your phone, and sign in on both.
+2. In Ward, open the phone panel at the top of the window and turn on the phone page. Tailscale can ask you to allow https in your network first.
+3. Select **Pair a phone** and scan the code. On an iPhone, tap **Share › Add to Home Screen**, open Ward from there and type the code: only the Home Screen app can show alerts.
+4. In Ward on the phone, tap **Turn on alerts**.
+
+A code pairs one phone and lasts 10 minutes. The panel lists the paired phones, and **Remove** cuts one off at once. Your Mac must be awake, and the session must run in iTerm or Rex. An answer that you type into a prompt still needs the Mac.
+
+The page has a server of its own on port 29276 (`WARD_PHONE_PORT`), which accepts requests only through Tailscale and only from paired phones. Never share Ward's main port with other devices: it has no login.
 
 ## The address
 

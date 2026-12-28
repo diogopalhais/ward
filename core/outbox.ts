@@ -96,3 +96,6 @@ export function promptId(s: Pick<Session, "waiting" | "menu">): string {
 export function turnId(s: Pick<Session, "sessionId" | "outcomeAt">): string {
   return JSON.stringify([s.sessionId, s.outcomeAt]);
 }
+
+/** An option that opens a text field in the terminal: only the terminal can answer it. */
+export const isFreeText = (label: string) => /^(type something|chat about this|other\b)/i.test(label);
