@@ -79,7 +79,7 @@ export interface ActivityData {
   toolTotal: number;
 }
 
-export type ReportKind = "issue" | "diversion" | "insight" | "follow_up" | "decision" | "risk" | "milestone";
+export type ReportKind = "issue" | "diversion" | "insight" | "follow_up" | "decision" | "risk" | "milestone" | "question";
 
 /** Something Claude reported with the Ward tool. */
 export interface Report {
@@ -88,7 +88,20 @@ export interface Report {
   title: string;
   detail?: string;
   causedBy?: "user" | "claude" | "external"; // diversions only
+  choices?: string[]; // questions only
   time: number;
+}
+
+/** A question that can wait: Claude asked it and continued. See core/questions.ts. */
+export interface Question {
+  id: string;
+  title: string;
+  detail?: string; // what Claude assumes until you answer
+  choices?: string[];
+  time: number;
+  queued: boolean; // you answered; Ward sends it when the session is idle
+  answer?: string;
+  blocked?: boolean; // the session is idle, but its input has text in it
 }
 
 /** A loop or scheduled prompt in a session (CronCreate, /loop with an interval). */
@@ -110,7 +123,7 @@ export interface Menu {
 /** Your answer to a session, held a few seconds so you can undo it. See core/outbox.ts. */
 export interface Outgoing {
   id: string;
-  kind: "choice" | "ok" | "reply";
+  kind: "choice" | "ok" | "reply" | "question";
   text: string; // the option's label, or the message
   state: "held" | "sending" | "failed";
   until: number; // when it is sent, on the server's clock
@@ -155,6 +168,7 @@ export interface Session {
   contextPercent?: number; // from the status line
   waits: WaitRecord[]; // newest last, at most 20
   reports?: Report[]; // newest first
+  questions?: Question[]; // those that can wait and still need you, oldest first
   crons?: Cron[]; // as of the session's last Stop event
   outgoing?: Outgoing; // your answer, before it reaches the terminal
   menu?: Menu; // read from the terminal screen while the session waits

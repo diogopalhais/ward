@@ -502,6 +502,11 @@ function ward(): Plugin {
             if (body?.action === "undo" && typeof body.id === "string") return watcher.undo(key, body.id);
             if (body?.action === "sendNow" && typeof body.id === "string") return watcher.sendNow(key, body.id);
             if (body?.action === "reply" && typeof body.text === "string") return watcher.reply(key, body.text.slice(0, 20_000));
+            if (body?.action === "answerQuestion" && typeof body.id === "string" && typeof body.text === "string") {
+              return watcher.answerQuestion(key, body.id, body.text.slice(0, 20_000), body.force === true);
+            }
+            if (body?.action === "reopenQuestion" && typeof body.id === "string") return watcher.reopenQuestion(key, body.id);
+            if (body?.action === "dismissQuestion" && typeof body.id === "string") return watcher.dismissQuestion(key, body.id);
             if (body?.action === "stop") return watcher.interrupt(key);
             if (body?.action === "compact") return watcher.compact(key);
             if (body?.action === "startPlan" && typeof body.updatedAt === "number") return watcher.startPlan(key, body.updatedAt);

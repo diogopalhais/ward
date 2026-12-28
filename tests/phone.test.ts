@@ -119,7 +119,7 @@ const record = (name: string) => (...args: unknown[]) => void calls.push([name, 
 const server = phoneServer({
   devices,
   dir: fileURLToPath(new URL("../phone", import.meta.url)),
-  actions: { snapshot: () => current, subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), sendNow: async (...a) => record("sendNow")(...a) },
+  actions: { snapshot: () => current, subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), sendNow: async (...a) => record("sendNow")(...a), answerQuestion: record("answerQuestion"), reopenQuestion: record("reopenQuestion"), dismissQuestion: record("dismissQuestion") },
 });
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 after(() => {
@@ -168,6 +168,8 @@ test("a paired phone answers, replies and undoes; everything else is refused", a
   assert.equal(await send({ key: "i", action: "reply", text: "Go on" }), 200);
   assert.equal(await send({ action: "undo", id: "1" }), 200);
   assert.equal(await send({ action: "sendNow", id: "1" }), 200);
+  assert.equal(await send({ action: "answerQuestion", id: "q", text: "Yes" }), 200);
+  assert.deepEqual(calls.pop(), ["answerQuestion", "a", "q", "Yes", false]);
   assert.deepEqual(calls.map((c) => c[0]), ["choose", "answer", "answer", "undo", "sendNow"]);
   assert.deepEqual(calls[1], ["answer", "i", "ok", "yes", turnId(session())]);
   calls.length = 0;

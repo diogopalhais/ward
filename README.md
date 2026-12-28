@@ -32,6 +32,7 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 - **Today's totals:** sessions by state, the time they waited on you, the day's cost, lines added and removed, and your plan's usage limits with the time each one resets.
 - **Each project in one panel:** an **Agents** tab with its sessions, a **Repo** tab with its GitHub details, the pull requests and CI checks that need you and the commits not pushed yet, and a **Services** tab with what its sessions left running. A tab's count turns amber when it holds something that waits on you.
 - **Standup:** the last two days, per project: the pull requests and commits that shipped, what is still open, what each session worked on and what Claude left for later. Copy it as text to paste in a chat.
+- **No rush:** questions that can wait. Claude asks, says what it assumes and continues. Answer when you like: Ward sends it when the session is next idle and its input is empty.
 - **Services:** every dev server and other process that listens on a port, with who started it (a session and its agent, you in a terminal, or launchd) and how. Services left by ended sessions are marked, so leftovers are easy to find.
 - **Insights, scheduled tasks and background jobs** from every session, in one list each.
 - **Your setup:** the CLAUDE.md, settings, MCP and memory files that shape each run, and your skills with 30 days of use. Each file opens in the editor you pick.

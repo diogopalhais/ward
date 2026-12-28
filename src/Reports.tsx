@@ -1,4 +1,4 @@
-import { Bug, CircleCheckBig, CornerDownRight, Lightbulb, Scale, Shuffle, TriangleAlert, type LucideIcon } from "lucide-react";
+import { Bug, CircleCheckBig, CircleHelp, CornerDownRight, Lightbulb, Scale, Shuffle, TriangleAlert, type LucideIcon } from "lucide-react";
 import type { Report, ReportKind } from "../core/types.ts";
 import { ChainOfThought, ChainOfThoughtContent, ChainOfThoughtHeader } from "@/components/chain-of-thought/chain-of-thought";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ const KIND: Record<ReportKind, { label: string; plural: string; icon: LucideIcon
   follow_up: { label: "follow-up", plural: "follow-ups", icon: CornerDownRight },
   insight: { label: "insight", plural: "insights", icon: Lightbulb },
   milestone: { label: "milestone", plural: "milestones", icon: CircleCheckBig },
+  question: { label: "question", plural: "questions", icon: CircleHelp },
 };
 const ORDER = Object.keys(KIND) as ReportKind[];
 const CAUSE = { user: "you asked", claude: "Claude's choice", external: "outside cause" } as const;

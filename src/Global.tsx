@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarClock, ChevronRight, DollarSign, Hourglass, Lightbulb, Puzzle, Server, SlidersHorizontal, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarClock, ChevronRight, CircleHelp, DollarSign, Hourglass, Lightbulb, Puzzle, Server, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Cron, Report, Session, SessionState, Snapshot } from "../core/types.ts";
 import { Donut, Gauge, IconRing } from "@/components/gauge/gauge";
@@ -6,11 +6,12 @@ import { cn } from "@/lib/utils";
 import { count, duration, money, time } from "./format.ts";
 import { usePrRefresh } from "./Prs.tsx";
 import { useStored } from "./useStored.ts";
+import { NoRush } from "./NoRush.tsx";
 import { Services } from "./Services.tsx";
 import { StandupPanel, useStandup } from "./Standup.tsx";
 import { Setup, Skills, useSetup } from "./Setup.tsx";
 
-const PARTS = ["none", "standup", "insights", "scheduled", "services", "setup", "skills"] as const;
+const PARTS = ["none", "norush", "standup", "insights", "scheduled", "services", "setup", "skills"] as const;
 type Part = (typeof PARTS)[number];
 
 /** Everything that is not about one session or project: totals, insights and scheduled prompts. */
@@ -26,12 +27,24 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
     .sort((a, b) => b.report.time - a.report.time);
   const crons = sessions.filter((s) => s.state !== "ended").flatMap((s) => (s.crons ?? []).map((cron) => ({ cron, session: s })));
 
+  const questions = sessions
+    .flatMap((s) => (s.questions ?? []).map((question) => ({ question, session: s })))
+    .sort((a, b) => a.question.time - b.question.time);
+
   const toggle = (p: Part) => setOpen(open === p ? "none" : p);
 
   return (
     <section aria-label="Totals and shared items" className="border-b border-border px-4 pt-3 pb-2">
       <Totals snapshot={snapshot} now={now} />
       <div role="group" aria-label="Show" className="-mx-4 mt-3 flex flex-wrap gap-x-1 border-t border-border px-2.5 pt-2">
+        <PartButton
+          icon={CircleHelp}
+          label="No rush"
+          n={questions.length}
+          title="Questions that can wait: Claude asked them and continued. Your answer goes to the session when it is next idle."
+          open={open === "norush"}
+          onClick={() => toggle("norush")}
+        />
         <PartButton
           icon={CalendarCheck}
           label="Standup"
@@ -72,6 +85,7 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
           does not fit ends in an ellipsis. */}
       {open !== "none" && (
         <div id="global-part" className="-mx-1.5 mt-1.5 max-h-[min(60vh,36rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-1.5 pb-1">
+          {open === "norush" && <NoRush items={questions} now={now} />}
           {open === "standup" && <StandupPanel {...standup} sessions={sessions} now={now} />}
           {open === "insights" && <Insights items={insights} />}
           {open === "scheduled" && <Scheduled items={crons} now={now} />}
