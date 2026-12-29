@@ -100,6 +100,8 @@ If the address does not open on the phone, check that Tailscale is on there. The
 
 A code pairs one phone and lasts 10 minutes. The panel lists the paired phones, and **Remove** cuts one off at once. Your Mac must be awake, and the session must run in iTerm or Rex. An answer that you type into a prompt still needs the Mac.
 
+**Dev servers on your phone:** tap a service's port to open it, such as `:5174`. It works away from home too, and the server needs no `--host`. Ward passes the requests to `localhost`, only from a browser that a paired phone opened, for 12 hours or until the service stops. A page that calls another `localhost` port itself does not reach it from the phone. Ward's own servers and Node's debugger never open.
+
 Ward's node runs in a macOS sandbox, so other devices can reach only the phone page through it, not the other servers on your Mac. Its name in your network is `ward`. Like every https address, that name appears in a public list of certificates.
 
 A paired phone gets what Ward shows on the Mac, except Setup and Skills: that includes file paths, diffs of changed files and costs. It goes from your Mac to your phone through Tailscale's encrypted connection.

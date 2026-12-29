@@ -446,6 +446,7 @@ export interface Service {
   launch?: string; // the command at the top of its process tree, without runtime or paths, such as "pnpm dev --port 4321"
   ports: number[];
   network: boolean; // listens on every interface, so other devices can reach it
+  phonePorts?: number[]; // only in what a phone gets: the ports it can open
   cwd?: string;
   startedAt: number;
   starter: ServiceStarter;

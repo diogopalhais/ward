@@ -12,8 +12,9 @@ import { createBrotliDecompress } from "node:zlib";
 import { turnId } from "../core/outbox.ts";
 import { Alerts, ALERT_AFTER_MS, alertText, readSubscription } from "../core/phone/alerts.ts";
 import { CODE_MS, Devices } from "../core/phone/devices.ts";
+import { Opener, openPorts, servicePort } from "../core/phone/open.ts";
 import { phoneServer } from "../core/phone/server.ts";
-import { PhoneNode, readStatus, sandboxRules, servedAt } from "../core/phone/node.ts";
+import { PhoneNode, readStatus, sandboxRules, servedAt, servedPorts } from "../core/phone/node.ts";
 import type { Session, Snapshot } from "../core/types.ts";
 
 const session = (over: Partial<Session> = {}) =>
@@ -139,13 +140,23 @@ const calls: unknown[][] = [];
 const devices = new Devices();
 let current = snap(waiting(), session({ key: "i" }));
 const record = (name: string) => (...args: unknown[]) => void calls.push([name, ...args]);
+const site = http.createServer((q, s) => (s.setHeader("Set-Cookie", ["mine=1", "__Host-ward=stolen"]), s.end(JSON.stringify({ url: q.url, ...q.headers }))));
+site.on("upgrade", (q, s) => s.end(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n${q.headers.host} ${q.headers.origin}`));
+await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+const sitePort = (site.address() as AddressInfo).port;
+let running = [sitePort];
+const publishedPorts = new Set<number>();
+const opener = new Opener({ publish: async (p) => (publishedPorts.add(p), `https://ward.x.ts.net:${p}/`), unpublish: async (p) => void publishedPorts.delete(p), published: async () => [...publishedPorts] }, () => running);
 const server = phoneServer({
   devices,
+  services: { opener, pagePort: 29276, ward: [29273] },
   pages: async () => new Map([["/", { type: "text/html", body: Buffer.from("page") }]]),
   actions: { snapshot: () => current, diff: async (...a) => (record("diff")(...a), [{ title: "d" }]), standup: async () => ({ projects: [] }), refreshPrs: record("refreshPrs"), subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), interrupt: async (...a) => record("interrupt")(...a), sendNow: async (...a) => record("sendNow")(...a), answerQuestion: record("answerQuestion"), reopenQuestion: record("reopenQuestion"), dismissQuestion: record("dismissQuestion") },
 });
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 after(() => {
+  site.close();
+  site.closeAllConnections();
   server.close();
   server.closeAllConnections();
 });
@@ -153,7 +164,7 @@ after(() => {
 function ask(path: string, { body, headers = {}, type = "application/json" }: { body?: unknown; headers?: Record<string, string>; type?: string } = {}) {
   return new Promise<{ status: number; text: string; cookie?: string; res: http.IncomingMessage }>((resolve, reject) => {
     const req = http.request(
-      { port: (server.address() as AddressInfo).port, host: "127.0.0.1", path, method: body === undefined ? "GET" : "POST", headers: { "Tailscale-User-Login": "me@example.com", ...(body !== undefined && { "Content-Type": type }), ...headers } },
+      { port: (server.address() as AddressInfo).port, host: "127.0.0.1", path, method: body === undefined ? "GET" : "POST", headers: { Host: "ward.x.ts.net", "Tailscale-User-Login": "me@example.com", ...(body !== undefined && { "Content-Type": type }), ...headers } },
       (res) => {
         let text = "";
         const done = () => resolve({ status: res.statusCode!, text, cookie: res.headers["set-cookie"]?.[0], res });
@@ -231,7 +242,7 @@ test("the stream: compressed as one text, without the Mac's settings", async () 
   const headers = { ...(await pair()), "Accept-Encoding": "br" };
   current = { ...current, sound: true, connection: { state: "secret" } } as never;
   const text = await new Promise<string>((resolve, reject) => {
-    const req = http.get({ port: (server.address() as AddressInfo).port, host: "127.0.0.1", path: "/api/stream", headers: { "Tailscale-User-Login": "me", ...headers } }, (res) => {
+    const req = http.get({ port: (server.address() as AddressInfo).port, host: "127.0.0.1", path: "/api/stream", headers: { Host: "ward.x.ts.net", "Tailscale-User-Login": "me", ...headers } }, (res) => {
       assert.equal(res.headers["content-encoding"], "br");
       res.pipe(createBrotliDecompress()).once("data", (c) => (resolve(String(c)), req.destroy())).on("error", () => {});
     });
@@ -248,4 +259,62 @@ test("a paired phone reads a session's diff and the standup", async () => {
   assert.deepEqual(JSON.parse((await ask("/api/diff?key=a&path=%2Fx", { headers })).text), [{ title: "d" }]);
   assert.deepEqual(calls, [["diff", "a", "/x"]]);
   assert.equal((await ask("/api/standup", { headers })).status, 200);
+});
+
+test("which ports a phone can open, and which address is a service's", () => {
+  const service = (...ports: number[]) => ({ ports }) as never;
+  assert.deepEqual(openPorts(service(8788, 9229), [29273]), [8788], "no debugger");
+  assert.deepEqual(openPorts(service(29273, 38117), [29273]), [], "nothing of a Ward server");
+  assert.equal(servicePort("ward.x.ts.net", 29276), undefined);
+  assert.equal(servicePort("ward.x.ts.net:29276", 29276), undefined);
+  assert.equal(servicePort("ward.x.ts.net:5174", 29276), 5174);
+  const json = JSON.stringify({ TCP: { 443: {}, 5174: {}, 8080: {} }, Web: { "w:5174": { Handlers: { "/": { Proxy: "http://127.0.0.1:29276" } } }, "w:443": { Handlers: { "/": { Proxy: "http://127.0.0.1:29276" } } } } });
+  assert.deepEqual(servedPorts(json, 29276), { ours: [5174, 443], others: [8080] });
+  assert.equal(servedAt(json, 29276).url, "https://w/", "the page, not the service");
+});
+
+test("a paired phone opens a dev server; nobody else gets through", async () => {
+  const headers = await pair();
+  const id = devices.list.at(-1)!.id;
+  const host = `ward.x.ts.net:${sitePort}`;
+  const visit = (path: string, more = {}) => ask(path, { headers: { Host: host, ...more } });
+  assert.equal((await ask("/api/open-service", { body: { port: sitePort } })).status, 401, "not paired");
+  assert.equal((await ask("/api/open-service", { body: { port: 29273 }, headers })).status, 409, "not a service");
+  assert.equal((await visit("/")).status, 401, "no key");
+  assert.equal((await visit("/", headers)).status, 401, "Ward's own cookie is not enough");
+  const { url } = JSON.parse((await ask("/api/open-service", { body: { port: sitePort }, headers })).text);
+  const path = url.slice(url.indexOf("/?"));
+  const first = await visit(path);
+  assert.equal(first.status, 302);
+  assert.equal(first.res.headers.location, "/");
+  assert.equal((await visit(path)).status, 401, "a link works once");
+  const Cookie = `${first.cookie!.split(";")[0]}; theme=dark; ${headers.Cookie}`;
+  const page = await visit("/a?b=1", { Cookie, Origin: `https://${host}` });
+  const got = JSON.parse(page.text);
+  assert.deepEqual([got.url, got.host, got.origin, got.cookie], ["/a?b=1", `localhost:${sitePort}`, `http://localhost:${sitePort}`, "theme=dark"]);
+  assert.equal(got["tailscale-user-login"], undefined);
+  assert.deepEqual(page.res.headers["set-cookie"], ["mine=1"]);
+  assert.equal((await ask("/", { headers: { Host: "ward.x.ts.net:1", Cookie } })).status, 401, "another port");
+
+  const socket = (more: Record<string, string>) =>
+    new Promise<string>((resolve) => {
+      const req = http.request({ port: (server.address() as AddressInfo).port, host: "127.0.0.1", headers: { Host: host, "Tailscale-User-Login": "me", Connection: "Upgrade", Upgrade: "websocket", Origin: `https://${host}`, ...more } });
+      req.on("upgrade", (_res, s, head) => {
+        let text = String(head);
+        s.on("data", (c) => (text += c)).on("close", () => resolve(text));
+      });
+      req.on("response", (res) => (res.resume(), resolve(String(res.statusCode))));
+      req.end();
+    });
+  assert.equal(await socket({}), "401");
+  assert.equal(await socket({ Cookie }), `localhost:${sitePort} http://localhost:${sitePort}`);
+
+  running = [];
+  assert.equal((await visit("/", { Cookie })).status, 401, "the service stopped");
+  await opener.tidy();
+  assert.equal(publishedPorts.size, 0);
+  running = [sitePort];
+  assert.equal((await visit("/", { Cookie })).status, 200);
+  await devices.remove(id);
+  assert.equal((await visit("/", { Cookie })).status, 401, "the phone was removed");
 });
