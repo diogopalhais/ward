@@ -160,6 +160,7 @@ function ward(): Plugin {
           answer: (...a) => watcher.answer(...a),
           undo: (...a) => watcher.undo(...a),
           sendNow: (...a) => watcher.sendNow(...a),
+          interrupt: (key) => watcher.interrupt(key),
           answerQuestion: (...a) => watcher.answerQuestion(...a),
           reopenQuestion: (...a) => watcher.reopenQuestion(...a),
           dismissQuestion: (...a) => watcher.dismissQuestion(...a),

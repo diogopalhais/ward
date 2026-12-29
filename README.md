@@ -54,7 +54,7 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 
 ### From your phone
 
-- **The same view, away from your desk:** your phone shows your sessions as the Mac does, with their progress, changes and diffs, checks and pull requests, and a second page for the totals, standup, insights and services. You can answer, reply and undo there. It cannot stop, close, run or merge anything, or open files.
+- **The same view, away from your desk:** your phone shows your sessions as the Mac does, with their progress, changes and diffs, checks and pull requests, and a second page for the totals, standup, insights and services. You can answer, reply, undo and stop a turn there. It cannot close, run or merge anything, or open files.
 - **Alerts:** your phone shows one when a session has waited 10 seconds. It says only which project needs you, unless you choose to show the question. See [Answer from your phone](#answer-from-your-phone).
 
 Ward has no server of its own and no account. It asks GitHub for repo data through `gh`, and Claude Haiku for the Ok summaries through `claude`. If you turn on phone alerts, they go, encrypted, through the push service of your phone's maker, such as Apple's.

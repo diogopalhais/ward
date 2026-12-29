@@ -760,7 +760,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
             since={since(s, now)}
           />
           {summaryOf(s) ? <span className="flex-1" /> : <Detail session={s} />}
-          {s.state === "working" && jumpable && !PHONE && <StopButton session={s} onError={fail} />}
+          {s.state === "working" && jumpable && <StopButton session={s} onError={fail} />}
           {idle && !PHONE && contextHigh(s) && <CompactButton session={s} onError={fail} />}
           {idle && !s.suggestion && (!s.plan || PHONE) && !replying && (
             <ReplyButton

@@ -134,7 +134,7 @@ const record = (name: string) => (...args: unknown[]) => void calls.push([name, 
 const server = phoneServer({
   devices,
   pages: async () => new Map([["/", { type: "text/html", body: Buffer.from("page") }]]),
-  actions: { snapshot: () => current, diff: async (...a) => (record("diff")(...a), [{ title: "d" }]), standup: async () => ({ projects: [] }), refreshPrs: record("refreshPrs"), subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), sendNow: async (...a) => record("sendNow")(...a), answerQuestion: record("answerQuestion"), reopenQuestion: record("reopenQuestion"), dismissQuestion: record("dismissQuestion") },
+  actions: { snapshot: () => current, diff: async (...a) => (record("diff")(...a), [{ title: "d" }]), standup: async () => ({ projects: [] }), refreshPrs: record("refreshPrs"), subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), interrupt: async (...a) => record("interrupt")(...a), sendNow: async (...a) => record("sendNow")(...a), answerQuestion: record("answerQuestion"), reopenQuestion: record("reopenQuestion"), dismissQuestion: record("dismissQuestion") },
 });
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 after(() => {
@@ -187,9 +187,11 @@ test("a paired phone answers, replies and undoes; everything else is refused", a
   assert.deepEqual(calls.pop(), ["answerQuestion", "a", "q", "Yes", false]);
   assert.deepEqual(calls.map((c) => c[0]), ["choose", "answer", "answer", "undo", "sendNow"]);
   assert.deepEqual(calls[1], ["answer", "i", "ok", "yes", turnId(session())]);
+  assert.equal(await send({ action: "stop" }), 200);
+  assert.deepEqual(calls.pop(), ["interrupt", "a"]);
   calls.length = 0;
   assert.equal(await send({ action: "choose", index: 1 }), 409, "an option to type in");
-  for (const action of ["stop", "close", "run", "compact", "startPlan", "hidePlan", "openPlan", "openFile", "reply", "toString"]) assert.equal(await send({ action }), 400, action);
+  for (const action of ["close", "run", "compact", "startPlan", "hidePlan", "openPlan", "openFile", "reply", "toString"]) assert.equal(await send({ action }), 400, action);
   for (const path of ["/api/open?id=x", "/api/new-session", "/api/setup", "/api/phone", "/api/dev", "/api/service/stop", "/api/open-url", "/api/dismiss?key=a", "/@fs/etc/passwd", "/../package.json", "/constructor"]) assert.notEqual((await ask(path, { headers })).status, 200, path);
   assert.deepEqual(calls, []);
 });

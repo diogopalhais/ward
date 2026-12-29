@@ -1,7 +1,7 @@
 // The server your phone talks to. It is separate from the one the Mac's window
 // uses: that one has no login and can open files, start sessions and stop
 // services, so it must never be reachable from another device. This one gives a
-// paired phone the same view, and lets it answer prompts and reply, nothing else.
+// paired phone the same view, and lets it answer prompts, reply and stop a turn, nothing else.
 //
 // It listens on this Mac only. Tailscale brings the phone's requests to it.
 
@@ -24,6 +24,7 @@ export interface PhoneActions {
   answer(key: string, kind: "ok" | "reply", text: string, seen: string): void;
   undo(key: string, id: string): void;
   sendNow(key: string, id: string): Promise<void>;
+  interrupt(key: string): Promise<void>; // stops the turn, like Esc
   answerQuestion(key: string, id: string, text: string, force?: boolean): void;
   reopenQuestion(key: string, id: string): void;
   dismissQuestion(key: string, id: string): void;
@@ -66,7 +67,7 @@ async function readBody(req: IncomingMessage): Promise<any> {
   }
 }
 
-/** Runs one action from a phone. Every action that is not here is refused: no stop, close, run or merge. */
+/** Runs one action from a phone. Every action that is not here is refused: no close, run or merge. */
 async function act(actions: PhoneActions, key: string, body: any) {
   const { action, seen, id, index, kind, text } = body ?? {};
   if (action === "choose" && Number.isInteger(index) && typeof seen === "string") {
@@ -81,6 +82,7 @@ async function act(actions: PhoneActions, key: string, body: any) {
   if (action === "answerQuestion" && typeof id === "string" && typeof text === "string") return actions.answerQuestion(key, id, text.slice(0, 20_000), body.force === true);
   if (action === "reopenQuestion" && typeof id === "string") return actions.reopenQuestion(key, id);
   if (action === "dismissQuestion" && typeof id === "string") return actions.dismissQuestion(key, id);
+  if (action === "stop") return actions.interrupt(key);
   throw new Refused(400, "A phone cannot do that.");
 }
 
