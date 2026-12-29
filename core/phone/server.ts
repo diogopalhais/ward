@@ -22,6 +22,9 @@ export interface PhoneActions {
   answer(key: string, kind: "ok" | "reply", text: string, seen: string): void;
   undo(key: string, id: string): void;
   sendNow(key: string, id: string): Promise<void>;
+  answerQuestion(key: string, id: string, text: string, force?: boolean): void;
+  reopenQuestion(key: string, id: string): void;
+  dismissQuestion(key: string, id: string): void;
 }
 
 const FILES: Record<string, string> = {
@@ -89,6 +92,9 @@ async function act(actions: PhoneActions, body: any) {
   if (action === "reply" && typeof text === "string" && typeof seen === "string") return actions.answer(key, "reply", text.slice(0, 20_000), seen);
   if (action === "undo" && typeof id === "string") return actions.undo(key, id);
   if (action === "sendNow" && typeof id === "string") return actions.sendNow(key, id);
+  if (action === "answerQuestion" && typeof id === "string" && typeof text === "string") return actions.answerQuestion(key, id, text.slice(0, 20_000), body.force === true);
+  if (action === "reopenQuestion" && typeof id === "string") return actions.reopenQuestion(key, id);
+  if (action === "dismissQuestion" && typeof id === "string") return actions.dismissQuestion(key, id);
   throw new Refused(400, "A phone cannot do that.");
 }
 
@@ -110,7 +116,7 @@ export function phoneServer({ devices, actions, dir }: { devices: Devices; actio
     let last = "";
     const send = (snap: Snapshot) => {
       const view = phoneView(snap);
-      const shape = JSON.stringify(view.sessions);
+      const shape = JSON.stringify([view.sessions, view.questions]);
       if (shape === last) return; // something changed that the phone does not show
       last = shape;
       res.write(`data: ${JSON.stringify(view)}\n\n`);

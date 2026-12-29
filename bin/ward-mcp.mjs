@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Ward's MCP server: one tool, `report`, that Claude calls to tell you about
-// issues, diversions, insights, follow-ups, decisions, risks and milestones.
+// issues, diversions, insights, follow-ups, decisions, risks and milestones, and
+// to ask questions that can wait.
 // It stores nothing: Ward reads each call back from the session transcript.
 // It speaks MCP's JSON-RPC over stdio, one message per line, with no packages.
 
 import { createInterface } from "node:readline";
 
-const KINDS = ["issue", "diversion", "insight", "follow_up", "decision", "risk", "milestone"];
+const KINDS = ["issue", "diversion", "insight", "follow_up", "decision", "risk", "milestone", "question"];
 
 const TOOL = {
   name: "report",
@@ -21,6 +22,7 @@ const TOOL = {
     "- decision: choose between options in a way the person may want to check",
     "- risk: see something that could break or go wrong",
     "- milestone: finish a meaningful part of the work",
+    "- question: want the person's answer but can continue without it. Say in detail what you assume until they answer, give up to 4 short choices when they fit, and continue at once. The answer comes later as a message. When you cannot continue without the answer, do not use this: ask in the normal way.",
     "Do not report routine steps: the task list shows progress. One item per call. The title is plain English, under 80 characters, and makes sense alone.",
   ].join("\n"),
   inputSchema: {
@@ -29,6 +31,12 @@ const TOOL = {
       type: { type: "string", enum: KINDS, description: "What kind of item this is." },
       title: { type: "string", description: "One line, under 80 characters, that makes sense alone." },
       detail: { type: "string", description: "Optional. One to three sentences: what, where (file:line) and why it matters." },
+      choices: {
+        type: "array",
+        items: { type: "string" },
+        maxItems: 4,
+        description: "For a question: up to 4 short answers to pick from. The person can also write their own.",
+      },
       caused_by: {
         type: "string",
         enum: ["user", "claude", "external"],
@@ -49,6 +57,7 @@ function call(params) {
   const a = params.arguments ?? {};
   if (!KINDS.includes(a.type)) return text(`type must be one of: ${KINDS.join(", ")}`, true);
   if (typeof a.title !== "string" || !a.title.trim()) return text("title is required", true);
+  if (a.type === "question") return text("Asked. Continue now with what you assume; the answer may come later as a message.");
   return text("Reported.");
 }
 

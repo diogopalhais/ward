@@ -17,6 +17,7 @@ import { GitHub } from "./github.ts";
 import { HookStore } from "./hooks.ts";
 import { sessionWork } from "./work.ts";
 import { Outbox, promptId, turnId } from "./outbox.ts";
+import { answerMessage, QuestionStore } from "./questions.ts";
 import { readPlan } from "./plan.ts";
 import { hasPlan, readyPlan, saysStart, settlePlan, startPrompt } from "./plan-file.ts";
 import { firstSentence, suggestion } from "./suggest.ts";
@@ -32,7 +33,7 @@ import { fileDiff } from "./diff.ts";
 import { editors, openFile, openInEditor } from "./editor.ts";
 import { readJobs } from "./jobs.ts";
 import { ServiceScanner, type FoundService } from "./services.ts";
-import { exitChoice, parseMenu, pickOption, pressKeys, readScreen, typeText } from "./screen.ts";
+import { exitChoice, inputFree, inputText, parseMenu, pickOption, pressKeys, readScreen, typeText } from "./screen.ts";
 import { ancestorIn, focus, forget, terminalOf } from "./terminal.ts";
 import { TranscriptReader } from "./transcript.ts";
 import type { Connection, Job, Project, Service, Session, SessionState, Snapshot } from "./types.ts";
@@ -111,6 +112,9 @@ export class Watcher {
   private found: FoundService[] = [];
   private servicesTimer?: ReturnType<typeof setTimeout>;
   private summarizer = new Summarizer(() => void this.tick());
+  private questions = new QuestionStore(join(DATA_DIR, "questions.json"));
+  private inputs = new Map<string, { text: string; free: boolean }>(); // text seen in a session's input, and whether it is only a suggestion
+  private forced = new Set<string>(); // sessions to send answers to although their input has text
   private outbox = new Outbox(() => this.emit());
   private connection?: Connection;
   private firstScan = true;
@@ -123,7 +127,7 @@ export class Watcher {
 
   start(intervalMs = 1000) {
     if (this.timer) return;
-    void this.hooks.load().then(() => this.tick());
+    void Promise.all([this.hooks.load(), this.questions.load()]).then(() => this.tick());
     this.timer = setInterval(() => void this.tick(), intervalMs);
     this.github.start();
     this.usageTimer = setInterval(() => void this.usage.scan(), 5 * 60_000);
@@ -204,7 +208,107 @@ export class Watcher {
   }
 
   undo(key: string, id: string) {
+    const kind = this.outbox.get(key)?.kind;
     this.outbox.undo(key, id);
+    // An answer to a question that can wait goes back to its list, as a draft.
+    if (kind === "question") for (const q of this.tracked.get(key)?.session.questions ?? []) if (q.queued) this.reopenQuestion(key, q.id);
+  }
+
+  private question(key: string, id: string) {
+    const s = this.tracked.get(key)?.session;
+    const q = s?.questions?.find((x) => x.id === id);
+    if (!s || !q) throw new Error("This question is not open any more.");
+    return { s, q };
+  }
+
+  /** Keeps your answer to a question that can wait, and sends it when the session is next idle. `force`: also when its input has text. */
+  answerQuestion(key: string, id: string, text: string, force = false) {
+    const { s, q } = this.question(key, id);
+    if (!text.trim()) throw new Error("The answer is empty.");
+    if (s.state === "ended" || !canAct(s)) throw new Error("Ward cannot send an answer to this session. Copy it instead.");
+    if (q.queued && this.outbox.get(key)?.kind === "question") throw new Error("This answer is being sent. Undo it first.");
+    this.questions.set(id, { state: "queued", text: text.trim() });
+    if (force) this.forced.add(key);
+    this.showQuestions(s);
+    void this.tick();
+  }
+
+  /** Takes back an answer that has not been sent. */
+  reopenQuestion(key: string, id: string) {
+    const { s, q } = this.question(key, id);
+    const out = this.outbox.get(key);
+    if (out?.kind === "question") {
+      if (out.state === "sending") throw new Error("It is too late to undo: the answer was sent.");
+      this.outbox.drop(key);
+    }
+    this.questions.set(id, { state: "open", text: q.answer });
+    this.showQuestions(s);
+  }
+
+  /** Takes a question off the list: you copied the answer, or it needs none. */
+  dismissQuestion(key: string, id: string) {
+    const { s } = this.question(key, id);
+    this.questions.set(id, { state: "done" });
+    this.showQuestions(s);
+  }
+
+  private showQuestions(s: Session) {
+    const open = this.questions.open(s.reports ?? []);
+    s.questions = open.length ? open : undefined;
+    this.emit();
+  }
+
+  /** Starts to send the answers you gave earlier to each session that is idle now. */
+  private async deliver() {
+    for (const [key, { session: s }] of this.tracked) {
+      const queued = s.questions?.filter((q) => q.queued) ?? [];
+      if (!queued.length) {
+        this.forced.delete(key);
+        this.inputs.delete(key);
+        continue;
+      }
+      if (s.state !== "idle" || !canAct(s) || this.outbox.get(key)) continue;
+      if (!this.forced.has(key) && !(await this.mayType(s))) {
+        for (const q of queued) q.blocked = true;
+        continue;
+      }
+      const seen = turnId(s);
+      const text = queued.length === 1 ? queued[0]!.answer! : `${queued.length} answers`;
+      this.outbox.hold(key, "question", text, async () => {
+        await this.fresh();
+        const now = this.actionable(key);
+        // You wrote something in the terminal first: the answers wait for the next time.
+        if (now.state !== "idle" || turnId(now) !== seen) return;
+        if (!this.forced.has(key) && !(await inputFree(await terminalOf(now.pid)))) return;
+        await this.type(key, answerMessage(queued));
+        for (const q of queued) this.questions.set(q.id, { state: "done" });
+        this.forced.delete(key);
+        this.showQuestions(now);
+        await sleep(400);
+        await this.fresh();
+      });
+    }
+  }
+
+  /**
+   * Whether Ward may type into this idle session on its own. An empty input says
+   * so at once. Text needs a test that takes seconds, so it runs once for each
+   * text, beside the scan, and the answer counts from the next scan on.
+   */
+  private async mayType(s: Session): Promise<boolean> {
+    try {
+      const terminal = await terminalOf(s.pid);
+      const text = inputText(await readScreen(terminal));
+      if (!text) return text === "";
+      const known = this.inputs.get(s.key);
+      if (known?.text === text) return known.free;
+      const entry = { text, free: false };
+      this.inputs.set(s.key, entry);
+      void inputFree(terminal).then((free) => (entry.free = free), () => this.inputs.delete(s.key));
+    } catch {
+      // no screen to read: do not type
+    }
+    return false;
   }
 
   sendNow(key: string, id: string) {
@@ -511,6 +615,7 @@ export class Watcher {
         const out = this.outbox.get(key);
         if (out && (s.state === "ended" || (out.kind === "choice" && out.state !== "sending" && s.state !== "waiting"))) this.outbox.drop(key);
       }
+      await this.deliver();
       const shown = new Set([...this.tracked.values()].map((t) => t.session.projectKey));
       await this.checkRepos(shown);
       this.connection = await readConnection();
@@ -674,6 +779,8 @@ export class Watcher {
       s.activity = r.activity.snapshot();
       const reports = r.reports.list();
       s.reports = reports.length ? reports : undefined;
+      const questions = this.questions.open(reports);
+      s.questions = questions.length ? questions : undefined;
     }
     s.title = entry.name || r?.aiTitle || basename(entry.cwd);
 

@@ -46,7 +46,7 @@ The terminal then shows a short line such as `Opus 5.5 · 42% context · $1.23`.
 
 ## The report tool: what Claude tells you
 
-Without it, the "Reported" list under each session stays empty. With it, Claude reports issues, diversions, insights, follow-ups, decisions, risks and milestones as it works.
+Without it, the "Reported" list under each session stays empty. With it, Claude reports issues, diversions, insights, follow-ups, decisions, risks and milestones as it works. It also asks questions that can wait: they show in the **No rush** list, and your answer goes to the session when it is next idle.
 
 ```bash
 claude mcp add --scope user ward -- node ~/ward/bin/ward-mcp.mjs
@@ -57,6 +57,7 @@ Then ask Claude to use it. Add this to `~/.claude/CLAUDE.md`:
 ```markdown
 ## Ward
 - Report to Ward as you work: call the `report` tool when you find an issue, leave the task, learn something worth keeping, leave a follow-up, make a decision I may want to check, see a risk, or finish a milestone.
+- When you want my answer but can continue without it, call `report` with type `question`, say what you assume, and continue.
 ```
 
 ## What else Ward uses

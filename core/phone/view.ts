@@ -2,7 +2,7 @@
 // rest of the snapshot stay on the Mac.
 
 import { isFreeText, promptId, turnId } from "../outbox.ts";
-import type { Outgoing, Session, SessionState, Snapshot } from "../types.ts";
+import type { Outgoing, Question, Session, SessionState, Snapshot } from "../types.ts";
 
 export interface PhoneSession {
   key: string;
@@ -19,9 +19,16 @@ export interface PhoneSession {
   seen?: string; // names what the answer is for
 }
 
+export interface PhoneQuestion extends Question {
+  key: string; // its session
+  session: string;
+  project: string;
+}
+
 export interface PhoneView {
   now: number;
   sessions: PhoneSession[];
+  questions: PhoneQuestion[]; // those that can wait, oldest first
 }
 
 const canAct = (s: Session) => s.kind !== "bg" && (s.terminal === "iTerm" || s.terminal === "Rex");
@@ -56,5 +63,9 @@ export function phoneView(snap: Snapshot): PhoneView {
       };
     })
     .sort((a, b) => (RANK[a.state] ?? 3) - (RANK[b.state] ?? 3) || a.since - b.since);
-  return { now: snap.now, sessions };
+  const questions = snap.sessions
+    .filter((s) => s.state !== "ended" && canAct(s))
+    .flatMap((s) => (s.questions ?? []).map((q) => ({ ...q, key: s.key, session: s.title, project: s.projectName })))
+    .sort((a, b) => a.time - b.time);
+  return { now: snap.now, sessions, questions };
 }

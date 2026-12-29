@@ -215,6 +215,10 @@ export function demoSnapshot(): Snapshot {
           { id: "c1", schedule: "*/10 * * * *", recurring: true, prompt: "Check the deploy and report when it finishes or fails", nextAt: now + 7 * 60_000 },
           { id: "c2", schedule: "0 9 * * 1-5", recurring: true, prompt: "/dp-outstanding-prs", nextAt: now + 9 * 3600_000 },
         ],
+        questions: [
+          { id: "q1", title: "Should the archive pages use the new grid too?", detail: "I assume not: they keep the old columns until you say so.", choices: ["Yes, change them too", "No, keep the old ones"], time: now - 25 * 60_000, queued: false },
+          { id: "q2", title: "Is 320px the smallest width to support?", detail: "I assume yes.", time: now - 12 * 60_000, queued: true, answer: "Yes, 320px" },
+        ],
         reports: [
           { id: "r6", kind: "milestone", title: "Grid fits at 320px and up", time: now - 20_000 },
           { id: "r5", kind: "decision", title: "Use auto-fit with a 20rem minimum, not fixed columns", detail: "auto-fill left empty columns at 1280px; auto-fit stretches the cards instead.", time: now - 60_000 },

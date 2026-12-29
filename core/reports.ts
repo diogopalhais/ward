@@ -6,7 +6,7 @@ import type { Report, ReportKind } from "./types.ts";
 
 /** The report tool's name, then its name from before the rename, so older transcripts still show their reports. */
 export const REPORT_TOOLS = ["mcp__ward__report", "mcp__collie__report", "mcp__sidecar__report"];
-export const REPORT_KINDS: ReportKind[] = ["issue", "diversion", "insight", "follow_up", "decision", "risk", "milestone"];
+export const REPORT_KINDS: ReportKind[] = ["issue", "diversion", "insight", "follow_up", "decision", "risk", "milestone", "question"];
 const CAUSES = new Set(["user", "claude", "external"]);
 
 export class Reports {
@@ -37,5 +37,9 @@ function toReport(id: string, input: any, time: number): Report | undefined {
   if (!title || !REPORT_KINDS.includes(input.type)) return undefined;
   const detail = typeof input.detail === "string" && input.detail.trim() ? input.detail.trim() : undefined;
   const causedBy = input.type === "diversion" && CAUSES.has(input.caused_by) ? input.caused_by : undefined;
-  return { id, kind: input.type, title, detail, causedBy, time };
+  const choices =
+    input.type === "question" && Array.isArray(input.choices)
+      ? input.choices.filter((c: unknown): c is string => typeof c === "string" && !!c.trim()).map((c: string) => c.trim()).slice(0, 4)
+      : [];
+  return { id, kind: input.type, title, detail, causedBy, choices: choices.length ? choices : undefined, time };
 }

@@ -92,7 +92,13 @@ h1 {
   border-color: var(--waiting-border);
   background: var(--waiting-surface);
 }
-.card h2 {
+.part {
+  margin: 24px 4px 10px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.card h2,
+.card h3 {
   font-size: 16px;
   line-height: 1.35;
   overflow-wrap: anywhere;

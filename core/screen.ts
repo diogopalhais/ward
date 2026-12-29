@@ -92,6 +92,38 @@ export function parseMenu(screen: string): Menu | undefined {
   return { question, options, selected };
 }
 
+/** The text in Claude Code's input box, or undefined when the box is not on the screen. */
+export function inputText(screen: string): string | undefined {
+  const lines = screen.replace(/[\0\u00a0]/g, " ").split("\n").map((l) => l.trimEnd());
+  const rule = (l: string) => /^[─━]{8,}/.test(l.trim());
+  const end = lines.findLastIndex(rule);
+  const start = lines.slice(0, Math.max(0, end)).findLastIndex(rule);
+  const box = start < 0 ? [] : lines.slice(start + 1, end);
+  if (!/^\s*❯/.test(box[0] ?? "")) return undefined;
+  return box.join("\n").replace("❯", "").trim();
+}
+
+/**
+ * True when nobody writes in the input box, so Ward can type there on its own.
+ * Claude Code's grey suggestion looks like your text on the screen. A space
+ * tells them apart: it hides a suggestion, and your text stays. A backspace
+ * then takes the space away.
+ */
+export async function inputFree(terminal: Terminal, read = readScreen, type = (t: string) => typeText(terminal, t, { paste: false }), patience = 8000): Promise<boolean> {
+  const before = inputText(await read(terminal));
+  if (!before) return before === "";
+  await type(" ");
+  let now: string | undefined = before;
+  // A pane in the background can take 4 seconds to show the change.
+  for (const end = Date.now() + patience; now === before && Date.now() < end; ) {
+    await new Promise((r) => setTimeout(r, Math.min(200, patience / 10)));
+    now = inputText(await read(terminal));
+  }
+  // Text that changed in another way is you, typing: a backspace could take your letter.
+  if (now === "" || now === before) await type("\x7f");
+  return now === "";
+}
+
 /** The text on the pane's screen. */
 export async function readScreen(terminal: Terminal): Promise<string> {
   if (terminal.app === "iTerm") {

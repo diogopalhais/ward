@@ -59,25 +59,27 @@ function ago(since) {
   return hours < 24 ? `${hours} h` : `${Math.floor(hours / 24)} d`;
 }
 
-async function act(s, body) {
-  if (pressed.has(s.key)) return;
-  pressed.add(s.key);
-  errors.delete(s.key);
+/** Sends one action. `at` names the card that shows an error. */
+async function act(s, body, at = s.key) {
+  if (pressed.has(at)) return;
+  pressed.add(at);
+  errors.delete(at);
   try {
     await call("/act", { key: s.key, seen: s.seen, ...body });
     if (body.action === "reply") {
       drafts.delete(s.key);
       replying.delete(s.key);
     }
+    if (body.action === "answerQuestion") drafts.delete(at);
     if (body.action === "undo" && s.outgoing.kind === "reply") {
       drafts.set(s.key, s.outgoing.text);
       replying.add(s.key);
     }
   } catch (error) {
     if (error.status === 401) return start();
-    errors.set(s.key, error.message);
+    errors.set(at, error.message);
   } finally {
-    pressed.delete(s.key);
+    pressed.delete(at);
   }
   render();
 }
@@ -173,6 +175,55 @@ function card(s) {
   return el("li", { id: `s-${s.key}`, class: waiting ? "card waiting" : "card" }, ...parts);
 }
 
+/** A question that can wait. It has a list of its own, below the sessions. */
+function question(q) {
+  const id = `q-${q.id}`;
+  const send = (body) => act({ key: q.key, seen: undefined }, { id: q.id, ...body }, id);
+  const answer = (text) => (text.trim() ? send({ action: "answerQuestion", text }) : undefined);
+  const parts = [
+    el("h3", {}, q.title),
+    q.detail && el("p", { class: "said" }, q.detail),
+    el("p", { class: "meta" }, `${q.project} · ${q.session} · `, el("span", { "data-since": q.time }, ago(q.time))),
+  ];
+  if (q.queued) {
+    parts.push(
+      el("p", { class: "question" }, `Your answer: ${q.answer}`),
+      el("p", { class: "hint" }, q.blocked ? "The session is idle, but its input has text in it. Ward waits, so it does not mix with it." : "Ward sends it when the session is next idle."),
+      el(
+        "div",
+        { class: "row" },
+        el("button", { type: "button", id: `back-${id}`, onclick: () => send({ action: "reopenQuestion" }) }, "Take back"),
+        q.blocked && el("button", { type: "button", id: `force-${id}`, onclick: () => send({ action: "answerQuestion", text: q.answer, force: true }) }, "Send anyway"),
+      ),
+    );
+  } else {
+    const box = el("textarea", { id, rows: 2, oninput: (e) => drafts.set(id, e.target.value) });
+    box.value = drafts.get(id) ?? q.answer ?? "";
+    parts.push(
+      q.choices && el("div", { class: "actions" }, ...q.choices.map((c, i) => el("button", { type: "button", id: `c${i}-${id}`, onclick: () => answer(c) }, c))),
+      el(
+        "form",
+        {
+          onsubmit: (e) => {
+            e.preventDefault();
+            if (box.value.trim()) void answer(box.value);
+            else box.focus();
+          },
+        },
+        el("label", { for: id }, q.choices ? "Or write your own answer" : "Your answer", box),
+        el(
+          "div",
+          { class: "row" },
+          el("button", { type: "button", id: `dismiss-${id}`, onclick: () => send({ action: "dismissQuestion" }) }, "Dismiss"),
+          el("button", { type: "submit", id: `answer-${id}` }, "Answer"),
+        ),
+      ),
+    );
+  }
+  if (errors.has(id)) parts.push(el("p", { class: "error", role: "alert" }, errors.get(id)));
+  return el("li", { class: "card" }, ...parts);
+}
+
 function render() {
   if (!view) return;
   const waiting = view.sessions.filter((s) => s.state === "waiting").length;
@@ -188,6 +239,7 @@ function render() {
     view.sessions.length
       ? el("ul", { class: "list" }, ...view.sessions.map(card))
       : el("p", { class: "empty" }, "No sessions run on your Mac. They show here when Claude Code starts."),
+    ...(view.questions.length ? [el("h2", { class: "part" }, "No rush"), el("ul", { class: "list" }, ...view.questions.map(question))] : []),
     el("footer", {}, ...alertsPart()),
   );
   for (const [id, top] of scrolled) {
