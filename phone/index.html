@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="phone">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -8,18 +8,14 @@
     <meta name="theme-color" content="#0f1513" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-title" content="Ward" />
     <title>Ward</title>
+    <!-- Follows the phone's light or dark setting, before the first paint. A file, because this page runs no inline scripts. -->
+    <script src="/theme.js"></script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon-180.png" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
-    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <header>
-      <h1>Ward</h1>
-      <p id="count" role="status"></p>
-    </header>
-    <p id="notice" role="status" hidden></p>
-    <main id="main"></main>
-    <script type="module" src="/app.js"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/phone/main.tsx"></script>
   </body>
 </html>

@@ -2,6 +2,7 @@ import { ClipboardList, X } from "lucide-react";
 import { useState } from "react";
 import type { ReadyPlan, Session } from "../core/types.ts";
 import { act } from "./Actions.tsx";
+import { PHONE } from "./phone/on.ts";
 
 const SHOW = 5;
 
@@ -38,13 +39,14 @@ export function PlanCard({
         <ClipboardList size={14} strokeWidth={2} aria-hidden className="mt-[2px] shrink-0 text-subtle-foreground" />
         <button
           type="button"
+          disabled={PHONE}
           onClick={() => run({ action: "openPlan" })}
           title={`${plan.title}\n\nOpen the plan in your editor: ${plan.path}`}
           className="min-w-0 flex-1 rounded-sm text-left text-[12px] leading-[18px] font-medium text-foreground transition-[color] hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="line-clamp-2">{plan.title}</span>
         </button>
-        <button
+        {!PHONE && <button
           type="button"
           onClick={() => run({ action: "hidePlan" })}
           aria-label="Hide this plan"
@@ -52,7 +54,7 @@ export function PlanCard({
           className="-my-0.5 -mr-1 grid size-6 shrink-0 place-items-center rounded-md text-subtle-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <X size={12} strokeWidth={2} aria-hidden />
-        </button>
+        </button>}
       </div>
       {idle && (
         <div className="pl-[22px]">
@@ -61,7 +63,7 @@ export function PlanCard({
               {plan.parts.slice(0, SHOW).map((part, i) => (
                 <li key={i} className="grid min-w-0 grid-cols-[1.25rem_1fr]">
                   <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{i + 1}</span>
-                  <span className="truncate" title={part}>
+                  <span className={PHONE ? "break-words" : "truncate"} title={part}>
                     {part}
                   </span>
                 </li>
@@ -69,7 +71,7 @@ export function PlanCard({
               {more > 0 && <li className="pl-5 text-subtle-foreground">and {more} more</li>}
             </ol>
           )}
-          <div className="mt-2 flex items-center gap-1.5">
+          {!PHONE && <div className="mt-2 flex items-center gap-1.5">
             <button
               type="button"
               data-shortcut="next"
@@ -95,7 +97,7 @@ export function PlanCard({
                 Change plan
               </button>
             )}
-          </div>
+          </div>}
         </div>
       )}
     </section>
