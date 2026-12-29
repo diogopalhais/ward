@@ -20,6 +20,7 @@ export const SHORTCUTS: [string, string][] = [
   ["Return", "Fold or unfold the session"],
   ["a", "Allow the prompt (plain Yes), or Ok a suggested next step"],
   ["d", "Deny the prompt (No)"],
+  ["u", "Undo your answer before it is sent"],
   ["1–9", "Pick that option of the prompt"],
   ["s", "Take the next step: start the plan, commit, push, create the PR… (merge: press twice)"],
   ["r", "Reply"],
@@ -118,9 +119,16 @@ export function useShortcuts() {
         return;
       }
 
-      if (!["a", "d", "s", "r", "j", "l", "n", "."].includes(key) && !/^[1-9]$/.test(key)) return;
+      if (!["a", "d", "s", "r", "j", "l", "n", "u", "."].includes(key) && !/^[1-9]$/.test(key)) return;
       e.preventDefault();
       setMessage(undefined); // a note from the last key must not stay up after this one
+      if (key === "u") {
+        // The answer you just gave, also when its card has lost the focus.
+        const undo = (card && buttons(card, "undo")[0]) ?? document.querySelector<HTMLButtonElement>('[data-shortcut="undo"]');
+        if (undo) undo.click();
+        else say("No answer to undo: it was sent, or there was none");
+        return;
+      }
       if (!card) return say("Pick a session first: press ↓");
       const options = buttons(card, "option");
 

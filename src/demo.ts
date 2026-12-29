@@ -497,6 +497,7 @@ export function demoSnapshot(): Snapshot {
         stateSince: now - 8_000,
         waiting: { kind: "permission", text: "npx playwright test --project=phone", since: now - 8_000 },
         menu: { question: "Do you want to proceed?", selected: 0, options: [{ label: "Yes" }, { label: "No" }] },
+        outgoing: { id: "o1", kind: "choice", text: "Yes", state: "held", until: now + 5000 },
       }),
       base({ key: "a2", parentKey: "a", title: "Record the before and after video", state: "working", branch: "fix/scrapbook-grid",
         action: { tool: "Bash", verb: "Running", target: "node record.mjs --frames 120", since: now - 20_000, done: false } }),

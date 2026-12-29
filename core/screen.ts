@@ -151,10 +151,31 @@ export function exitChoice(menu: Menu): number | undefined {
   return i < 0 ? undefined : i;
 }
 
-/** The keys that move the cursor from the selected option to `index`, then pick it. */
-export function keysFor(menu: Menu, index: number): Key[] {
+/** The keys that move the cursor from the selected option to `index`. */
+export function movesTo(menu: Menu, index: number): Key[] {
   const steps = index - menu.selected;
-  return [...Array<Key>(Math.abs(steps)).fill(steps > 0 ? "down" : "up"), "enter"];
+  return Array<Key>(Math.abs(steps)).fill(steps > 0 ? "down" : "up");
+}
+
+/** The same menu, wherever its cursor is. */
+export function sameMenu(a: Menu, b: Menu) {
+  return JSON.stringify([a.question, a.options]) === JSON.stringify([b.question, b.options]);
+}
+
+/**
+ * Picks option `index` of the menu on screen. A pane in the background can take
+ * 4 seconds to show that the cursor moved, so Enter waits until the screen shows the cursor on that option:
+ * pressed too early, it picks another one.
+ */
+export async function pickOption(terminal: Terminal, menu: Menu, index: number) {
+  await pressKeys(terminal, movesTo(menu, index));
+  for (const end = Date.now() + 8000; Date.now() < end; ) {
+    const now = parseMenu(await readScreen(terminal));
+    if (!now || !sameMenu(now, menu)) throw new Error("The prompt changed. Look at it again.");
+    if (now.selected === index) return pressKeys(terminal, ["enter"]);
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  throw new Error("The cursor did not move to that option. Answer in the terminal.");
 }
 
 async function need(path: Promise<string | undefined>, name: string) {

@@ -425,7 +425,7 @@ function ward(): Plugin {
         res.end();
       });
 
-      // Actions on a session: pick a menu option, reply, stop the turn, compact, or close the session.
+      // Actions on a session: pick a menu option, answer, undo that answer, send a next step, stop the turn, compact, or close the session.
       server.middlewares.use("/api/act", (req, res) => {
         if (!allowed(req)) {
           res.statusCode = 403;
@@ -434,9 +434,14 @@ function ward(): Plugin {
         const key = new URL(req.url ?? "", "http://x").searchParams.get("key") ?? "";
         readJson(req)
           .then((body: any) => {
-            if (body?.action === "choose" && Number.isInteger(body.index) && typeof body.label === "string") {
-              return watcher.choose(key, body.index, body.label);
+            if (body?.action === "choose" && Number.isInteger(body.index) && typeof body.seen === "string") {
+              return watcher.choose(key, body.index, body.seen);
             }
+            if (body?.action === "answer" && (body.kind === "ok" || body.kind === "reply") && typeof body.text === "string" && typeof body.seen === "string") {
+              return watcher.answer(key, body.kind, body.text.slice(0, 20_000), body.seen);
+            }
+            if (body?.action === "undo" && typeof body.id === "string") return watcher.undo(key, body.id);
+            if (body?.action === "sendNow" && typeof body.id === "string") return watcher.sendNow(key, body.id);
             if (body?.action === "reply" && typeof body.text === "string") return watcher.reply(key, body.text.slice(0, 20_000));
             if (body?.action === "stop") return watcher.interrupt(key);
             if (body?.action === "compact") return watcher.compact(key);
