@@ -13,8 +13,8 @@ const home = (path: string) => path.replace(/^\/Users\/[^/]+/, "~");
 
 /** Opens the tab. The new session shows on the board once Claude starts. */
 export async function openSession(cwd: string, name: string) {
-  if (isDemo()) return note(`Demo: would open a session in ${name}`);
-  note(`Opening a session in ${name}…`);
+  if (isDemo()) return note(`Demo: would open an agent in ${name}`);
+  note(`Opening an agent in ${name}…`);
   const res = await fetch("/api/new-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -30,8 +30,8 @@ export function NewSessionButton({ cwd, name }: { cwd: string; name: string }) {
     <button
       type="button"
       onClick={() => void openSession(cwd, name)}
-      aria-label={`New session in ${name}`}
-      title={`New Claude Code session in ${name}, in a new iTerm tab (n)`}
+      aria-label={`New agent in ${name}`}
+      title={`New Claude Code agent in ${name}, in a new iTerm tab (n)`}
       className="grid size-6 shrink-0 place-items-center rounded-md text-subtle-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <Plus size={14} strokeWidth={2} aria-hidden />
@@ -46,8 +46,8 @@ export function NewSessionHeaderButton({ open, onToggle }: { open: boolean; onTo
       type="button"
       aria-expanded={open}
       aria-controls="new-session"
-      aria-label="New session"
-      title="New Claude Code session in a recent folder"
+      aria-label="New agent"
+      title="New Claude Code agent in a recent folder"
       onClick={onToggle}
       className="relative -my-1 grid size-6 shrink-0 place-items-center self-center rounded-md text-subtle-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-expanded:bg-foreground/5 aria-expanded:text-foreground"
     >
@@ -84,7 +84,7 @@ function FolderList({ title, folders, now, onDone }: { title: string; folders: R
                 void openSession(f.path, f.name);
                 onDone();
               }}
-              title={`New session in ${f.path}`}
+              title={`New agent in ${f.path}`}
               className="-mx-1.5 grid w-[calc(100%+0.75rem)] min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 rounded-md px-1.5 py-1 text-left transition-[background-color] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
               <span className="min-w-0 truncate text-[12px] text-foreground">{f.name}</span>
@@ -110,8 +110,8 @@ export function NewSessionPanel({ onDone, now }: { onDone: () => void; now: numb
   }, []);
 
   return (
-    <section id="new-session" aria-label="New session" className="px-4 pb-3">
-      <h2 className="mb-1 text-[12px] text-muted-foreground">New session in</h2>
+    <section id="new-session" aria-label="New agent" className="px-4 pb-3">
+      <h2 className="mb-1 text-[12px] text-muted-foreground">New agent in</h2>
       {!folders ? (
         <p className="text-[12px] text-subtle-foreground">Reading your recent folders…</p>
       ) : folders.length === 0 ? (

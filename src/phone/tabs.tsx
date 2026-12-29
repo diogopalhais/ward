@@ -6,7 +6,7 @@ export type PhoneTab = "sessions" | "overview";
 /** The phone's two pages: your sessions, and the totals with the shared panels. */
 export function PhoneTabs({ tab, onTab, waiting, questions }: { tab: PhoneTab; onTab: (t: PhoneTab) => void; waiting: number; questions: number }) {
   const items = [
-    { id: "sessions", label: "Sessions", icon: Bot, n: waiting, what: "need you", hot: true },
+    { id: "sessions", label: "Agents", icon: Bot, n: waiting, what: "need you", hot: true },
     { id: "overview", label: "Overview", icon: Gauge, n: questions, what: questions === 1 ? "question that can wait" : "questions that can wait", hot: false },
   ] as const;
   return (

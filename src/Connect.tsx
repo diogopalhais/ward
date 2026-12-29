@@ -11,7 +11,7 @@ export function ConnectNotice({ connection: c, demo }: { connection?: Connection
   if (state === "done") {
     return (
       <p role="status" className="mx-4 mt-3 text-[12px] text-muted-foreground">
-        Set up. Prompts and cost show from each session’s next event. If one stays without them, restart that session.
+        Set up. Prompts and cost show from each agent’s next event. If one stays without them, restart that agent.
         {c?.statusLine === "other" && " Your own status line stays, so cost and context do not show."}
       </p>
     );

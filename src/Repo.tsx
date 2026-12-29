@@ -98,7 +98,7 @@ function PublishHelper({ project, local, sessions }: { project: Project; local: 
     <div className="px-2">
       <p className="text-[12px] text-foreground">
         {what}
-        <span className="text-muted-foreground">. Choose where it goes, and a session here makes the repo and pushes it.</span>
+        <span className="text-muted-foreground">. Choose where it goes, and an agent here makes the repo and pushes it.</span>
       </p>
         <form
           onSubmit={(e) => {
@@ -219,8 +219,8 @@ function PublishHelper({ project, local, sessions }: { project: Project; local: 
           {!to && (
             <p className="text-subtle-foreground">
               {sessions.some((s) => s.state === "working" || s.state === "waiting")
-                ? "The sessions here are busy. Send it when one is idle, or copy it."
-                : "No session here can take it from Ward: copy it into one."}
+                ? "The agents here are busy. Send it when one is idle, or copy it."
+                : "No agent here can take it from Ward: copy it into one."}
             </p>
           )}
           {status && (

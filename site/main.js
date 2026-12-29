@@ -212,7 +212,7 @@ function startPanel() {
     // One line, as in the app's header. While sessions wait, their creatures take its place on screen,
     // and the line stays for screen readers.
     counts.textContent = waiting
-      ? `${waiting} ${waiting === 1 ? "session waits" : "sessions wait"} on you`
+      ? `${waiting} ${waiting === 1 ? "agent waits" : "agents wait"} on you`
       : working
         ? `${working} working`
         : "All quiet";

@@ -57,10 +57,10 @@ function Item({ question: q, session: s, now }: { question: Question; session: S
           </p>
           <p className="text-muted-foreground">
             {s.outgoing?.kind === "question"
-              ? "Sending it now. You can undo it on the session's card."
+              ? "Sending it now. You can undo it on the agent's card."
               : q.blocked
-                ? "The session is idle, but its input has text in it. Ward waits, so it does not mix with what you type."
-                : "Ward sends it when the session is next idle."}
+                ? "The agent is idle, but its input has text in it. Ward waits, so it does not mix with what you type."
+                : "Ward sends it when the agent is next idle."}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <button type="button" className={button} onClick={() => run("reopenQuestion")}>
@@ -107,7 +107,7 @@ function Item({ question: q, session: s, now }: { question: Question; session: S
               Dismiss
             </button>
           </div>
-          {!reachable && <p className="text-subtle-foreground">Ward cannot send to this session. Copy the answer and paste it where you continue.</p>}
+          {!reachable && <p className="text-subtle-foreground">Ward cannot send to this agent. Copy the answer and paste it where you continue.</p>}
         </form>
       )}
       {error && (

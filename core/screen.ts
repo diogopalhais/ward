@@ -137,7 +137,7 @@ export async function readScreen(terminal: Terminal): Promise<string> {
     });
     return stdout.split("\n").slice(-80).join("\n");
   }
-  throw new Error("This session does not run in iTerm or Rex.");
+  throw new Error("This agent does not run in iTerm or Rex.");
 }
 
 export type Key = "up" | "down" | "enter" | "escape";
@@ -156,7 +156,7 @@ export async function pressKeys(terminal: Terminal, keys: Key[]) {
     await run(await need(rex(), "rex"), ["block", "send-key", "-b", terminal.block, ...keys], { timeout: 4000 });
     return;
   }
-  throw new Error("This session does not run in iTerm or Rex.");
+  throw new Error("This agent does not run in iTerm or Rex.");
 }
 
 /** Types text into the pane as one paste, so new lines do not send it early. */
@@ -171,7 +171,7 @@ export async function typeText(terminal: Terminal, text: string, { paste = true 
     await run(await need(rex(), "rex"), ["block", "send", "-b", terminal.block, pasted], { timeout: 4000 });
     return;
   }
-  throw new Error("This session does not run in iTerm or Rex.");
+  throw new Error("This agent does not run in iTerm or Rex.");
 }
 
 /**

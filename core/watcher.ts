@@ -170,9 +170,9 @@ export class Watcher {
   /** Brings the session's terminal pane to the front. */
   async jump(key: string) {
     const s = this.tracked.get(key)?.session;
-    if (!s) throw new Error("This session is no longer running.");
-    if (s.state === "ended") throw new Error("This session has ended.");
-    if (s.kind === "bg") throw new Error("Background sessions have no terminal pane.");
+    if (!s) throw new Error("This agent is no longer running.");
+    if (s.state === "ended") throw new Error("This agent has ended.");
+    if (s.kind === "bg") throw new Error("Background agents have no terminal pane.");
     await focus(await terminalOf(s.pid));
   }
 
@@ -201,11 +201,11 @@ export class Watcher {
   answer(key: string, kind: "ok" | "reply", text: string, seen: string) {
     const s = this.actionable(key);
     if (!text.trim()) throw new Error("The message is empty.");
-    if (s.state !== "idle") throw new Error("You can reply only when the session is idle.");
-    if (turnId(s) !== seen) throw new Error("The session continued. Look at it again.");
+    if (s.state !== "idle") throw new Error("You can reply only when the agent is idle.");
+    if (turnId(s) !== seen) throw new Error("The agent continued. Look at it again.");
     this.outbox.hold(key, kind, text, async () => {
       await this.fresh();
-      if (turnId(this.actionable(key)) !== seen) throw new Error("The session continued. Look at it again.");
+      if (turnId(this.actionable(key)) !== seen) throw new Error("The agent continued. Look at it again.");
       await this.type(key, text);
       await sleep(400);
       await this.fresh();
@@ -230,7 +230,7 @@ export class Watcher {
   answerQuestion(key: string, id: string, text: string, force = false) {
     const { s, q } = this.question(key, id);
     if (!text.trim()) throw new Error("The answer is empty.");
-    if (s.state === "ended" || !canAct(s)) throw new Error("Ward cannot send an answer to this session. Copy it instead.");
+    if (s.state === "ended" || !canAct(s)) throw new Error("Ward cannot send an answer to this agent. Copy it instead.");
     if (q.queued && this.outbox.get(key)?.kind === "question") throw new Error("This answer is being sent. Undo it first.");
     this.questions.set(id, { state: "queued", text: text.trim() });
     if (force) this.forced.add(key);
@@ -334,14 +334,14 @@ export class Watcher {
 
   /** Throws while an answer is on its way: two texts typed at once would mix. */
   private free(key: string) {
-    if (this.outbox.busy(key)) throw new Error("An answer is on its way to this session. Undo it, or wait until it is sent.");
+    if (this.outbox.busy(key)) throw new Error("An answer is on its way to this agent. Undo it, or wait until it is sent.");
   }
 
   private async type(key: string, text: string) {
     const s = this.actionable(key);
     const message = text.trim();
     if (!message) throw new Error("The message is empty.");
-    if (s.state !== "idle") throw new Error("You can reply only when the session is idle.");
+    if (s.state !== "idle") throw new Error("You can reply only when the agent is idle.");
     const terminal = await terminalOf(s.pid);
     await typeText(terminal, message);
     await new Promise((r) => setTimeout(r, 150)); // let the paste land before Enter
@@ -371,22 +371,22 @@ export class Watcher {
   /** Opens a file from the session's Changes list. Only a file on that list is accepted. */
   async openChanged(key: string, path: string) {
     const s = this.tracked.get(key)?.session;
-    if (!s?.files?.edited.some((f) => f.path === path)) throw new Error("That file is not in this session's changes any more.");
+    if (!s?.files?.edited.some((f) => f.path === path)) throw new Error("That file is not in this agent's changes any more.");
     await openFile(path);
   }
 
   /** The diff of a file from the session's Changes list. */
   async diff(key: string, path: string) {
     const file = this.tracked.get(key)?.session.files?.edited.find((f) => f.path === path);
-    if (!file) throw new Error("That file is not in this session's changes any more.");
+    if (!file) throw new Error("That file is not in this agent's changes any more.");
     return fileDiff(file);
   }
 
   private async planOf(key: string) {
     const s = this.tracked.get(key)?.session;
-    if (!s) throw new Error("This session is no longer running.");
+    if (!s) throw new Error("This agent is no longer running.");
     const plan = await readyPlan(s.sessionId);
-    if (!plan) throw new Error("This session has no plan to start.");
+    if (!plan) throw new Error("This agent has no plan to start.");
     return { s, plan };
   }
 
@@ -394,7 +394,7 @@ export class Watcher {
   async compact(key: string) {
     this.free(key);
     const s = this.actionable(key);
-    if (s.state !== "idle") throw new Error("You can compact only when the session is idle.");
+    if (s.state !== "idle") throw new Error("You can compact only when the agent is idle.");
     const terminal = await terminalOf(s.pid);
     await typeText(terminal, "/compact", { paste: false });
     await new Promise((r) => setTimeout(r, 300)); // let the slash menu open
@@ -411,7 +411,7 @@ export class Watcher {
   async close(key: string) {
     this.free(key);
     const s = this.actionable(key);
-    if (s.state !== "idle") throw new Error("You can close a session only when it is idle.");
+    if (s.state !== "idle") throw new Error("You can close an agent only when it is idle.");
     const services = this.found
       .map((f) => this.service(f))
       .filter((v) => v.starter.kind === "agent" && v.starter.sessionKey === key && v.stoppable)
@@ -438,7 +438,7 @@ export class Watcher {
     for (let i = 0; i < 25 && alive(s.pid); i++) await sleep(200);
     if (alive(s.pid)) {
       this.closing.delete(key);
-      throw new Error("The session did not exit. Look at its terminal.");
+      throw new Error("The agent did not exit. Look at its terminal.");
     }
     if (services.length) await this.stopServices(services);
     void this.tick();
@@ -447,7 +447,7 @@ export class Watcher {
   /** Runs the session's project on this Mac, in a new terminal tab, unless it runs already. */
   async runLocal(key: string) {
     const s = this.tracked.get(key)?.session;
-    if (!s || s.state === "ended") throw new Error("This session is no longer running.");
+    if (!s || s.state === "ended") throw new Error("This agent is no longer running.");
     const project = await localRun(s.cwd);
     if (!project) throw new Error("Ward found no command that runs this project.");
     const { dir, command } = project;
@@ -468,14 +468,14 @@ export class Watcher {
   /** Presses Esc in a working session, which stops its turn. */
   async interrupt(key: string) {
     const s = this.actionable(key);
-    if (s.state !== "working") throw new Error("The session is not working.");
+    if (s.state !== "working") throw new Error("The agent is not working.");
     await pressKeys(await terminalOf(s.pid), ["escape"]);
   }
 
   private actionable(key: string) {
     const s = this.tracked.get(key)?.session;
-    if (!s) throw new Error("This session is no longer running.");
-    if (!canAct(s)) throw new Error("Ward can act only on sessions in iTerm or Rex.");
+    if (!s) throw new Error("This agent is no longer running.");
+    if (!canAct(s)) throw new Error("Ward can act only on agents in iTerm or Rex.");
     return s;
   }
 
@@ -510,7 +510,7 @@ export class Watcher {
   /** "Not now": the question stays on the card, but it no longer asks for you. `seen` is its turnId. */
   async notNow(key: string, seen: string) {
     const s = this.tracked.get(key)?.session;
-    if (!s || !s.asks || turnId(s) !== seen) throw new Error("The session continued. Look at it again.");
+    if (!s || !s.asks || turnId(s) !== seen) throw new Error("The agent continued. Look at it again.");
     s.asks = undefined;
     this.emit(true);
     await this.setAside.add(seen);
@@ -578,7 +578,7 @@ export class Watcher {
         const found = this.found.find((f) => f.id === id);
         if (!found) return; // already stopped
         if (found.starter.kind === "launchd") throw new Error(`${found.name}: launchd would start it again, so stop it with launchctl.`);
-        if (protect.has(found.pid)) throw new Error(`${found.name}: Ward will not stop itself or a Claude Code session.`);
+        if (protect.has(found.pid)) throw new Error(`${found.name}: Ward will not stop itself or a Claude Code agent.`);
         await this.services.stop(id, found.claudePid, protect).catch((error: Error) => {
           if (error.message !== "It has already stopped.") throw new Error(`${found.name}: ${error.message}`);
         });
