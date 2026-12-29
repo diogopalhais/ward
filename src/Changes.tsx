@@ -36,7 +36,7 @@ export function Changes({ session: s, onError }: { session: Session; onError: (m
     <ChainOfThought open={open} onOpenChange={setOpen} className="mt-2">
       <ChainOfThoughtHeader className="pointer-events-auto w-full">
         <span className="shrink-0">Changes</span>
-        <span className="min-w-0 truncate font-mono text-[11px] text-subtle-foreground tabular-nums">{changesSummary(files)}</span>
+        <span className="min-w-0 truncate font-mono text-[12px] text-subtle-foreground tabular-nums">{changesSummary(files)}</span>
       </ChainOfThoughtHeader>
       <ChainOfThoughtContent list={false}>
         <FileTree
@@ -54,7 +54,7 @@ export function Changes({ session: s, onError }: { session: Session; onError: (m
             if (error) onError(error);
           }}
         />
-        {files.more && <p className="mt-1.5 text-[11px] text-subtle-foreground">and {files.more} more</p>}
+        {files.more && <p className="mt-1.5 text-[12px] text-subtle-foreground">and {files.more} more</p>}
       </ChainOfThoughtContent>
     </ChainOfThought>
   );

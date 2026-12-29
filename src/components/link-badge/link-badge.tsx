@@ -53,7 +53,7 @@ export function LinkBadge({ href, children, warn, className, title, ...props }: 
       data-slot="link-badge"
       className={cn(
         // 20px tall in dense rows; the pseudo-element brings the target to 24px.
-        "pointer-events-auto relative inline-flex h-5 max-w-full min-w-0 shrink-0 items-center gap-1 rounded-sm border px-1.5 font-mono text-[11px] tabular-nums",
+        "pointer-events-auto relative inline-flex h-5 max-w-full min-w-0 shrink-0 items-center gap-1 rounded-sm border px-1.5 font-mono text-[12px] tabular-nums",
         "before:absolute before:-inset-y-0.5 before:inset-x-0",
         "transition-[background-color,color,border-color] duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:bg-foreground/10",
         warn

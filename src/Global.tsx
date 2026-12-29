@@ -6,6 +6,8 @@ import type { Cron, Report, Session, Snapshot } from "../core/types.ts";
 import { Donut, Gauge, IconRing } from "@/components/gauge/gauge";
 import { cn } from "@/lib/utils";
 import { count, duration, money, time } from "./format.ts";
+import { useOpen } from "./Progress.tsx";
+import { SearchButton } from "./Search.tsx";
 import { usePrRefresh } from "./Prs.tsx";
 import { useStored } from "./useStored.ts";
 import { NoRush } from "./NoRush.tsx";
@@ -18,7 +20,8 @@ const PARTS = ["none", "norush", "standup", "insights", "scheduled", "services",
 type Part = (typeof PARTS)[number];
 
 /** Everything that is not about one session or project: totals, insights and scheduled prompts. */
-export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: number; demo: boolean }) {
+export function GlobalArea({ snapshot, now, demo, searching, onSearch }: { snapshot: Snapshot; now: number; demo: boolean; searching: boolean; onSearch: () => void }) {
+  const [totals, setTotals] = useOpen("ward.fold.totals", false);
   const [open, setOpen] = useStored<Part>("ward.global.open", "none", PARTS);
   const { sessions } = snapshot;
   usePrRefresh(demo);
@@ -37,9 +40,17 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
   const toggle = (p: Part) => setOpen(open === p ? "none" : p);
 
   return (
-    <section aria-label="Totals and shared items" className="border-b border-border px-4 pt-3 pb-2">
-      <Totals snapshot={snapshot} now={now} />
-      <div role="group" aria-label="Show" className="-mx-4 mt-3 flex flex-wrap gap-x-1 border-t border-border px-2.5 pt-2">
+    <section aria-label="Totals and shared items" className={cn("border-b border-border px-4 pb-1.5", PHONE ? "pt-3" : "pt-1.5")}>
+      {PHONE && <Totals snapshot={snapshot} now={now} />}
+      {/* One row in a wide window: the totals, then the panels. */}
+      <div className={cn("-mx-1.5 flex flex-wrap items-center justify-between gap-x-4", PHONE && "mt-3")}>
+      {!PHONE && (
+        <div className="flex min-w-0 grow items-center gap-1 min-[64rem]:grow-0">
+          <TotalsLine snapshot={snapshot} now={now} open={totals} onToggle={() => setTotals(!totals)} />
+          <SearchButton open={searching} onToggle={onSearch} />
+        </div>
+      )}
+      <div role="group" aria-label="Show" className="flex flex-wrap gap-x-0.5">
         <PartButton
           icon={CircleHelp}
           label="No rush"
@@ -84,6 +95,12 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
           onClick={() => toggle("skills")}
         /></>}
       </div>
+      </div>
+      {totals && !PHONE && (
+        <div id="totals" className="pt-2 pb-2.5">
+          <Totals snapshot={snapshot} now={now} />
+        </div>
+      )}
       {/* Rows reach 6px past the text on each side for their hover background, so the
           panel pads 6px on each side to hold them, and never scrolls sideways: text that
           does not fit ends in an ellipsis. */}
@@ -99,6 +116,42 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
         </div>
       )}
     </section>
+  );
+}
+
+/** The totals as one line, the plan limits before the counts that can wait, so a narrow window cuts those. */
+function TotalsLine({ snapshot, now, open, onToggle }: { snapshot: Snapshot; now: number; open: boolean; onToggle: () => void }) {
+  const { sessions, limits } = snapshot;
+  const cost = sessions.reduce((n, s) => n + (s.cost ?? 0), 0);
+  const { added, removed } = totalLines(sessions);
+  const limit = (label: string, l?: { percent: number; resetsAt: number }) =>
+    l && { text: `${label} ${Math.round(l.percent)}%`, warn: l.percent >= 80, title: `${label} limit: ${Math.round(l.percent)}% used, resets ${resetsAt(l.resetsAt, now)}` };
+  const parts = [
+    { text: `${count(sessions.length)} ${sessions.length === 1 ? "session" : "sessions"}`, warn: false, title: "" },
+    limit("5-hour", limits?.fiveHour),
+    limit("Week", limits?.week),
+    cost > 0 && { text: money(cost), warn: false, title: "Estimated by Claude Code at list price" },
+    (added > 0 || removed > 0) && { text: `+${count(added)} −${count(removed)}`, warn: false, title: "Lines added and removed, as git counts them" },
+  ].filter((p) => !!p);
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls="totals"
+      title={["Totals", ...parts.map((p) => p.title || p.text)].join("\n")}
+      onClick={onToggle}
+      className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 text-left text-[12px] text-muted-foreground tabular-nums transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+    >
+      <ChevronRight size={12} strokeWidth={2} aria-hidden className={cn("shrink-0 transition-transform motion-reduce:transition-none", open && "rotate-90")} />
+      <span className="truncate">
+        {parts.map((p, i) => (
+          <span key={i}>
+            {i > 0 && " · "}
+            <span className={cn(p.warn && "font-medium text-status-waiting-foreground")}>{p.text}</span>
+          </span>
+        ))}
+      </span>
+    </button>
   );
 }
 
@@ -140,7 +193,7 @@ function Totals({ snapshot, now }: { snapshot: Snapshot; now: number }) {
         <Tile
           graphic={
             <Donut parts={byState.map((st) => ({ key: st.state, value: st.n, color: st.color }))}>
-              <span className="relative text-[11px] font-medium text-foreground tabular-nums">{sessions.length}</span>
+              <span className="relative text-[12px] font-medium text-foreground tabular-nums">{sessions.length}</span>
             </Donut>
           }
           label={`${count(sessions.length)} ${sessions.length === 1 ? "session" : "sessions"}`}
@@ -218,7 +271,7 @@ function Group({ title, className, children }: { title: string; className?: stri
   return (
     // The group's name runs up its left side, read bottom to top like a spine label, so the tiles start at the top.
     <section aria-label={title} className={cn("flex min-w-0 gap-2.5", className)}>
-      <h3 className="shrink-0 rotate-180 self-center text-[11px] leading-4 font-medium whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]">
+      <h3 className="shrink-0 rotate-180 self-center text-[12px] leading-4 font-medium whitespace-nowrap text-muted-foreground [writing-mode:vertical-rl]">
         {title}
       </h3>
       <div className="grid min-w-0 flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] items-center gap-x-4 gap-y-2.5">{children}</div>
@@ -232,7 +285,7 @@ function Tile(props: { graphic: ReactNode; label: ReactNode; value: ReactNode; t
     <div title={title} className="flex min-w-0 items-center gap-2.5">
       {graphic}
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-[11px] leading-4 text-subtle-foreground">{label}</span>
+        <span className="truncate text-[12px] leading-4 text-subtle-foreground">{label}</span>
         <span className={cn("text-[13px] leading-[18px] font-medium text-foreground tabular-nums", wrap ? "line-clamp-2" : "truncate")}>{value}</span>
       </div>
     </div>
@@ -286,13 +339,12 @@ function PartButton(props: {
       onClick={onClick}
       className={cn(
         "inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-[12px] transition-[background-color,color] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
-        open ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+        open ? "bg-foreground/[0.07] text-foreground" : "text-muted-foreground hover:text-foreground",
       )}
     >
-      <ChevronRight size={12} strokeWidth={2} aria-hidden className={cn("transition-transform motion-reduce:transition-none", open && "rotate-90")} />
       <Icon size={13} strokeWidth={2} aria-hidden />
       {label}
-      <span className={cn("font-mono text-[11px] tabular-nums", strong ? "text-status-waiting-foreground" : "text-subtle-foreground")}>{n}</span>
+      <span className={cn("font-mono text-[12px] tabular-nums", strong ? "text-status-waiting-foreground" : "text-subtle-foreground")}>{n > 0 && n}</span>
     </button>
   );
 }
@@ -306,9 +358,9 @@ function Insights({ items }: { items: { report: Report; session: Session }[] }) 
       {items.map(({ report: r, session: s }) => (
         <li key={`${s.key}-${r.id}`} className="grid min-w-0 grid-cols-[1fr_auto] gap-x-2 text-[12px]">
           <p className="min-w-0 break-words text-foreground">{r.title}</p>
-          <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{time(r.time)}</span>
+          <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{time(r.time)}</span>
           {r.detail && <p className="col-span-2 mt-0.5 break-words text-muted-foreground">{r.detail}</p>}
-          <p className="col-span-2 mt-0.5 truncate font-mono text-[11px] text-subtle-foreground">
+          <p className="col-span-2 mt-0.5 truncate font-mono text-[12px] text-subtle-foreground">
             {s.projectName} · {s.title}
           </p>
         </li>
@@ -328,10 +380,10 @@ function Scheduled({ items, now }: { items: { cron: Cron; session: Session }[]; 
           <p title={c.prompt} className="min-w-0 truncate text-foreground">
             {c.prompt}
           </p>
-          <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">
+          <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">
             {c.nextAt ? (c.nextAt > now ? `in ${duration(c.nextAt - now)}` : "due") : ""}
           </span>
-          <p className="col-span-2 mt-0.5 flex min-w-0 gap-1.5 font-mono text-[11px] text-subtle-foreground">
+          <p className="col-span-2 mt-0.5 flex min-w-0 gap-1.5 font-mono text-[12px] text-subtle-foreground">
             <span className="shrink-0">{c.recurring ? c.schedule : `once · ${c.schedule}`}</span>
             <span className="min-w-0 truncate">
               · {s.projectName} · {s.title}

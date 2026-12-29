@@ -20,7 +20,7 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 
 ### Each session
 
-- **Live state:** working, waiting, asking you something, idle or in the background, with the tool it runs now. Sessions are grouped by project, in an order that does not change.
+- **Live state:** working, waiting, asking you something, idle or in the background, with the tool it runs now. Sessions are grouped by project, in an order that does not change. A session that is finished, or idle for an hour, folds into one line.
 - **Progress:** the steps of its task list, its subagents and the sessions it started, and its recent activity.
 - **Changes:** every file it changed, also through shell commands and subagents, and how far each one got: uncommitted, not pushed or pushed. Click a file to open it in its default app; scripts and TypeScript open in your editor. Each file shows its lines added and removed, and a click on them shows the diff. This comes from git on your Mac, so a commit, a push or a missing remote never hides a change.
 - **Its pull request:** whether it can merge and what stops it, the checks that fail or still run, and the reviews, comments and unresolved threads. It follows the branch the session pushed, also in another repo or worktree.
@@ -29,7 +29,7 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 
 ### Everything at once
 
-- **Today's totals:** sessions by state, the time they waited on you, the day's cost, lines added and removed, and your plan's usage limits with the time each one resets.
+- **Today's totals:** one line at the top, which opens to show sessions by state, the time they waited on you, the day's cost, lines added and removed, and your plan's usage limits with the time each one resets.
 - **Each project in one panel:** an **Agents** tab with its sessions, a **Repo** tab with its GitHub details, the pull requests and CI checks that need you and the commits not pushed yet, and a **Services** tab with what its sessions left running. A tab's count turns amber when it holds something that waits on you.
 - **Standup:** the last two days, per project: the pull requests and commits that shipped, what is still open, what each session worked on and what Claude left for later. Copy it as text to paste in a chat.
 - **No rush:** questions that can wait. Claude asks, says what it assumes and continues. Answer when you like: Ward sends it when the session is next idle and its input is empty.
@@ -39,18 +39,20 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 
 ### What needs you
 
+- **Needs you:** a list above the projects of every session that waits, prompts first. Click one to show its card.
 - A session that waits on you turns orange where it is, plays a sound and its creature waves at the top of the window: hover it to see what it asks, click it to open its card. The logo’s eye glows orange while anything waits, and closes when all is quiet. A session whose last reply ends with a question counts too: answer it, or set it aside with **Not now**.
 - **Alerts on this Mac:** choose them with the bell at the top of the window: a sound and a notification when a session needs you, and a notification when one finishes. A click on a notification opens the session’s card. Notifications are off until you turn them on, and need Apple’s command line tools (`xcode-select --install`).
 
 ### Act from the window
 
-- **Answer:** allow or deny permission prompts, answer questions, reply, compact, stop, or jump to the session's pane. When Claude asks to go ahead, the card shows what it will do, summarised by Claude Haiku, with an Ok button.
+- **Answer:** allow or deny permission prompts, answer questions, reply, compact, stop, or jump to the session's pane. When Claude asks to go ahead, the card shows what it will do, summarised by Claude Haiku, with a button that names it, such as “Commit and push”. When it sends, publishes, merges or deletes something, the button asks for a second click.
 - **Undo:** Ward holds an answer, an Ok or a reply for 5 seconds before it sends it. Take it back with Undo or `u`, or press Send now. If the prompt changed in the meantime, Ward does not send it and says so.
 - **Start a plan:** when a session has written a plan for you, its card shows the plan’s title and parts. Open it in your editor, ask for changes, or start it with one click.
 - **Take the next step:** each card shows how far the work is (Planned, Changed, Committed, Pushed, PR, Merged) and one button for what comes next: commit, push, create the PR, update the branch, fix the checks, address the comments, mark it ready, merge, clean up. A menu holds the other steps that apply. Each one sends Claude a prompt you can read first, and Claude follows the repo's own rules. A merge asks for a second click. Every repo or worktree the session works in gets its own line.
 - **Close:** ends a session with /exit, stops its background tasks and the services it started, and removes its card. Stop ends a leftover service with the processes it started.
 - **Start:** a new iTerm tab running `claude` in any project or recent folder. A folder that is not on GitHub gets a helper that writes the prompt to publish it.
 - **Run locally:** when a session's project has a `dev`, `start` or `serve` script in package.json, or a `dev` or `run` target in a Makefile, its card has a button that runs it in a new iTerm tab. While the project runs, the card links to it instead.
+- **Find a session:** press `/` and type part of its title, project, branch or your last prompt.
 - **Keyboard:** ↑ ↓ move between sessions, `a` allows, `d` denies, `u` takes an answer back, `s` takes the next step, `r` replies, `j` jumps, `l` runs the project locally, `.` stops, `n` starts a new session, `?` lists them all.
 
 ### From your phone

@@ -62,7 +62,7 @@ export function PlanCard({
             <ol className="mt-1 flex flex-col gap-0.5 text-[12px] leading-[18px] text-muted-foreground">
               {plan.parts.slice(0, SHOW).map((part, i) => (
                 <li key={i} className="grid min-w-0 grid-cols-[1.25rem_1fr]">
-                  <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{i + 1}</span>
+                  <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{i + 1}</span>
                   <span className={PHONE ? "break-words" : "truncate"} title={part}>
                     {part}
                   </span>

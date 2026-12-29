@@ -78,7 +78,7 @@ export function Gauge({ percent, size = 32, className }: { percent: number; size
         </g>
       }
     >
-      <span className="relative font-mono text-[9px] font-medium text-foreground tabular-nums">{Math.round(percent)}%</span>
+      <span className="relative font-mono text-[10px] font-medium text-foreground tabular-nums">{Math.round(percent)}%</span>
     </Frame>
   );
 }

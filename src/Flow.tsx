@@ -1,12 +1,22 @@
 import { Menu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
-import { branchKey, flowOf, STAGES, type Action, type Flow } from "../core/flow.ts";
-import type { RepoWork, Session } from "../core/types.ts";
+import { branchKey, flowOf, isDone, STAGES, type Action, type Flow } from "../core/flow.ts";
+import type { PrDetail, RepoWork, Session } from "../core/types.ts";
 import { cn } from "@/lib/utils";
+import { LinkBadge } from "@/components/link-badge/link-badge";
 import { act } from "./Actions.tsx";
 import { showRepoTab } from "./reveal.ts";
 import { useBranches } from "./SessionPr.tsx";
+
+type BranchInfo = ReturnType<typeof useBranches>;
+const flowIn = (s: Session, w: RepoWork, { branches, main }: BranchInfo) => flowOf(w, s.files, branches[branchKey(w)], w.repo ? main[w.repo] : undefined);
+
+/** The session changed something, and all of it is done. */
+export function isFinished(s: Session, info: BranchInfo) {
+  const work = (s.work ?? []).filter((w) => w.edited || w.ahead);
+  return work.length > 0 && !s.plan && work.every((w) => isDone(flowIn(s, w, info)));
+}
 
 /**
  * Where the session's work is on its way from a change to a merge, one line
@@ -20,9 +30,9 @@ export function WorkFlow({ session: s, idle, quiet, onError }: {
   quiet: boolean; // another button on the card is the main one: a plan to start or a question to answer
   onError: (m: string) => void;
 }) {
-  const { branches, main } = useBranches();
+  const info = useBranches();
   const all = (s.work ?? [])
-    .map((w) => ({ w, flow: flowOf(w, s.files, branches[branchKey(w)], w.repo ? main[w.repo] : undefined) }))
+    .map((w) => ({ w, flow: flowIn(s, w, info) }))
     .filter(({ w, flow }) => w.edited || w.ahead || flow.stages.length === STAGES.length); // the default branch, untouched: nothing to follow
   // With several, those that are done on the default branch say nothing new.
   const open = all.filter(({ flow }) => flow.next || flow.stages.length === STAGES.length);
@@ -31,14 +41,14 @@ export function WorkFlow({ session: s, idle, quiet, onError }: {
   return (
     <ul aria-label="Where the work is" className="mt-2 flex flex-col gap-2">
       {shown.map(({ w, flow }) => (
-        <Line key={w.root} session={s} work={w} flow={flow} named={shown.length > 1 || !w.own} idle={idle} quiet={quiet} onError={onError} />
+        <Line key={w.root} session={s} work={w} flow={flow} pr={info.branches[branchKey(w)]?.pr} named={shown.length > 1 || !w.own} idle={idle} quiet={quiet} onError={onError} />
       ))}
     </ul>
   );
 }
 
-function Line({ session: s, work: w, flow, named, idle, quiet, onError }: {
-  session: Session; work: RepoWork; flow: Flow; named: boolean; idle: boolean; quiet: boolean; onError: (m: string) => void;
+function Line({ session: s, work: w, flow, pr, named, idle, quiet, onError }: {
+  session: Session; work: RepoWork; flow: Flow; pr?: PrDetail; named: boolean; idle: boolean; quiet: boolean; onError: (m: string) => void;
 }) {
   const [armed, setArmed] = useState<Action>();
   const [sending, setSending] = useState(false);
@@ -66,15 +76,25 @@ function Line({ session: s, work: w, flow, named, idle, quiet, onError }: {
   return (
     <li className="@container min-w-0">
       {named && (
-        <p title={`${w.dir}${w.branch ? `, branch ${w.branch}` : ""}`} className="truncate font-mono text-[11px] text-muted-foreground">
+        <p title={`${w.dir}${w.branch ? `, branch ${w.branch}` : ""}`} className="truncate font-mono text-[12px] text-muted-foreground">
           {w.name}
           {w.branch && <span className="text-subtle-foreground"> · {w.branch}</span>}
         </p>
       )}
       <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <Steps stages={planned ? ["Planned", ...flow.stages] : flow.stages} reached={flow.reached + (planned ? 1 : 0)} />
+        {/* Finished work needs no steps: one line says where it is. */}
+        {isDone(flow) ? (
+          <Check size={12} strokeWidth={2.5} aria-label="Done:" className="shrink-0 text-status-working" />
+        ) : (
+          <Steps stages={planned ? ["Planned", ...flow.stages] : flow.stages} reached={flow.reached + (planned ? 1 : 0)} />
+        )}
         <span title={flow.text} className="min-w-0 flex-1 basis-32 truncate text-[12px] text-muted-foreground tabular-nums">
           {flow.text}
+          {isDone(flow) && pr?.verdict.can === "merged" && (
+            <span className="pointer-events-auto relative ml-1.5">
+              <LinkBadge href={pr.url} className="before:absolute before:-inset-1" title={`PR #${pr.number}: ${pr.title} · Open on GitHub`}>#{pr.number}</LinkBadge>
+            </span>
+          )}
         </span>
         {idle && (main || flow.more.length > 0) && (
           <span className="pointer-events-auto relative ml-auto flex shrink-0 items-center">
@@ -155,7 +175,7 @@ function Steps({ stages, reached, className }: { stages: string[]; reached: numb
     <ol
       aria-label={`${stages[reached]}, step ${reached + 1} of ${stages.length}`}
       title={stages.map((s, i) => `${i <= reached ? "✓" : "·"} ${s}`).join("\n")}
-      className={cn("flex shrink-0 items-center gap-1.5 font-mono text-[11px]", className)}
+      className={cn("flex shrink-0 items-center gap-1.5 font-mono text-[12px]", className)}
     >
       {stages.map((stage, i) => (
         <li key={stage} aria-hidden className={cn("flex items-center gap-1", i <= reached ? "text-muted-foreground" : "text-subtle-foreground", i === reached && "text-foreground")}>

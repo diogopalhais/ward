@@ -38,7 +38,7 @@ export function Tab(props: { value: string; icon?: ReactNode; label: string; cou
       {icon}
       <span className="min-w-0 truncate">{label}</span>
       {count != null && (
-        <span className={cn("shrink-0 font-mono text-[11px] tabular-nums", warn ? "text-status-waiting-foreground" : "text-subtle-foreground")}>
+        <span className={cn("shrink-0 font-mono text-[12px] tabular-nums", warn ? "text-status-waiting-foreground" : "text-subtle-foreground")}>
           {count}
         </span>
       )}

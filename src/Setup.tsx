@@ -79,7 +79,7 @@ export function Setup({ data, now }: { data?: SetupData; now: number }) {
         <section key={g.title} aria-label={g.title}>
           <h3 className="flex min-w-0 items-baseline gap-2 text-[12px]">
             <span className="shrink-0 font-medium text-foreground">{g.title}</span>
-            <span className="min-w-0 truncate font-mono text-[11px] text-subtle-foreground">{g.hint}</span>
+            <span className="min-w-0 truncate font-mono text-[12px] text-subtle-foreground">{g.hint}</span>
           </h3>
           {g.files.length ? (
             <ul className="mt-1 flex flex-col">
@@ -94,8 +94,8 @@ export function Setup({ data, now }: { data?: SetupData; now: number }) {
                       className="-mx-1.5 grid w-[calc(100%+0.75rem)] min-w-0 grid-cols-[14px_minmax(0,1fr)_auto] items-center gap-x-2 rounded-md px-1.5 py-1 text-left transition-[background-color] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                     >
                       <Icon size={14} strokeWidth={1.75} aria-hidden className="text-subtle-foreground" />
-                      <span className="min-w-0 truncate font-mono text-[11px] text-foreground">{f.label}</span>
-                      <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{ago(now - f.modifiedAt)}</span>
+                      <span className="min-w-0 truncate font-mono text-[12px] text-foreground">{f.label}</span>
+                      <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{ago(now - f.modifiedAt)}</span>
                       {f.facts.length > 0 && (
                         <span className="col-start-2 col-end-4 truncate text-[12px] text-muted-foreground">{f.facts.join(" · ")}</span>
                       )}
@@ -209,7 +209,7 @@ export function Skills({ data, now }: { data?: SetupData; now: number }) {
                 )}
               >
                 {f === "all" ? "All" : SOURCE[f]}
-                <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{counts(f)}</span>
+                <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{counts(f)}</span>
               </button>
             ))}
           </div>
@@ -258,7 +258,7 @@ export function Skills({ data, now }: { data?: SetupData; now: number }) {
 
       {used.length > 0 && (
         <section aria-label="Used in the last 30 days">
-          <h3 className="mb-0.5 font-mono text-[11px] text-subtle-foreground">
+          <h3 className="mb-0.5 font-mono text-[12px] text-subtle-foreground">
             Used in {data.usage.days} days · {used.length}
             {data.usage.scanning && " · reading transcripts…"}
           </h3>
@@ -278,7 +278,7 @@ export function Skills({ data, now }: { data?: SetupData; now: number }) {
             type="button"
             aria-expanded={showUnused || !!query}
             onClick={() => setShowUnused(!showUnused)}
-            className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-1 rounded-md px-1.5 py-0.5 text-left font-mono text-[11px] text-subtle-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            className="-mx-1.5 flex w-[calc(100%+0.75rem)] items-center gap-1 rounded-md px-1.5 py-0.5 text-left font-mono text-[12px] text-subtle-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
           >
             <ChevronRight
               size={12}
@@ -355,8 +355,8 @@ function SkillRow({ row, filter, now, onError }: { row: Row; filter: Filter; now
   const body = (
     <>
       <span className="min-w-0 truncate font-mono text-[12px] text-foreground">/{s.name}</span>
-      {tag && <span className="shrink-0 font-mono text-[11px] text-subtle-foreground">{tag}</span>}
-      <span className="ml-auto shrink-0 font-mono text-[11px] text-subtle-foreground tabular-nums">
+      {tag && <span className="shrink-0 font-mono text-[12px] text-subtle-foreground">{tag}</span>}
+      <span className="ml-auto shrink-0 font-mono text-[12px] text-subtle-foreground tabular-nums">
         {u ? [n > 0 && `${n}×`, u.last && ago(now - u.last)].filter(Boolean).join(" · ") : ""}
       </span>
     </>

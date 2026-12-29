@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { isFreeText, promptId, turnId } from "../core/outbox.ts";
 import { toSync } from "../core/sync.ts";
 import type { Outgoing, Session } from "../core/types.ts";
+import { needsConfirm } from "../core/suggest.ts";
 import { cn } from "@/lib/utils";
 import { useSessionServices } from "./Services.tsx";
 import { PHONE } from "./phone/on.ts";
@@ -59,7 +60,7 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
                 sending !== undefined && sending !== i && "text-subtle-foreground",
               )}
             >
-              <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{i + 1}</span>
+              <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{i + 1}</span>
               <span className="min-w-0">
                 <span className={cn("block text-foreground", PHONE ? "break-words" : "truncate")}>
                   {free ? "Answer in the terminal" : o.label}
@@ -138,6 +139,11 @@ export function OutgoingAnswer({ session: s, outgoing: out, now, onEdit, onError
   );
 }
 
+/** The name of a button in a card's corner. A narrow card shows only the icon, so the title gets the room; a confirmation always shows in full. */
+function CornerLabel({ full, children }: { full?: boolean; children: string }) {
+  return <span className={cn(!full && !PHONE && "@max-[30rem]/card:sr-only")}>{children}</span>;
+}
+
 /** A small button that stops the session's turn, like pressing Esc. It asks once before it acts. */
 export function StopButton({ session: s, onError }: { session: Session; onError: (m: string) => void }) {
   const [armed, setArmed] = useState(false);
@@ -167,7 +173,7 @@ export function StopButton({ session: s, onError }: { session: Session; onError:
       )}
     >
       <Square size={10} strokeWidth={2.5} aria-hidden />
-      {armed ? "Confirm stop" : "Stop"}
+      <CornerLabel full={armed}>{armed ? "Confirm stop" : "Stop"}</CornerLabel>
     </button>
   );
 }
@@ -225,7 +231,7 @@ export function CloseButton({ session: s, onError }: { session: Session; onError
       )}
     >
       <LogOut size={11} strokeWidth={2} aria-hidden />
-      {state === "armed" ? "Confirm close" : state === "closing" ? "Closing…" : "Close"}
+      <CornerLabel full={state !== "idle"}>{state === "armed" ? "Confirm close" : state === "closing" ? "Closing…" : "Close"}</CornerLabel>
     </button>
   );
 }
@@ -306,7 +312,7 @@ export function ReplyBox({ session: s, draft = "", onError, onClose }: { session
 }
 
 /** A small button that opens the reply field. */
-export function ReplyButton({ onClick }: { onClick: () => void }) {
+export function ReplyButton({ full, onClick }: { full?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -316,7 +322,7 @@ export function ReplyButton({ onClick }: { onClick: () => void }) {
       className="pointer-events-auto relative inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[12px] border-border text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <MessageSquare size={11} strokeWidth={2} aria-hidden />
-      Reply
+      <CornerLabel full={full}>Reply</CornerLabel>
     </button>
   );
 }
@@ -338,7 +344,7 @@ export function CompactButton({ session: s, onError }: { session: Session; onErr
       className="pointer-events-auto relative inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[12px] border-status-waiting/40 text-status-waiting-foreground transition-[background-color] hover:bg-status-waiting/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:text-subtle-foreground"
     >
       <Shrink size={11} strokeWidth={2} aria-hidden />
-      {sending ? "Compacting…" : "Compact"}
+      <CornerLabel full={sending}>{sending ? "Compacting…" : "Compact"}</CornerLabel>
     </button>
   );
 }
@@ -361,11 +367,27 @@ export function Suggestion({
   onJump: () => void;
   onError: (m: string) => void;
 }) {
+  const [armed, setArmed] = useState(false);
   const [sending, setSending] = useState(false);
+  // A new reply is a new question: what you confirm is what you saw.
+  const turn = turnId(s);
+  useEffect(() => {
+    setArmed(false);
+  }, [turn]);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
   if (!s.suggestion) return null;
   const proposal = typeof s.proposal === "object" ? s.proposal : undefined;
 
+  const confirm = needsConfirm(s.suggestion, proposal);
+  const label = proposal?.action ?? "Ok";
+
   async function accept() {
+    if (confirm && !armed) return setArmed(true);
+    setArmed(false);
     setSending(true);
     const error = await act(s.key, { action: "answer", kind: "ok", text: "yes", seen: turnId(s) });
     setSending(false);
@@ -396,27 +418,32 @@ export function Suggestion({
                 ))}
               </ul>
             )}
-            <span className={cn("mt-1.5 block text-[11px] text-subtle-foreground", PHONE ? "break-words" : "truncate")}>Claude asks: {s.suggestion}</span>
+            <span className={cn("mt-1.5 block text-[12px] text-subtle-foreground", PHONE ? "break-words" : "truncate")}>Claude asks: {s.suggestion}</span>
           </>
         ) : (
           <>
             <span className={cn("text-[12px] leading-[18px] text-foreground transition-[color] group-hover:text-primary", !PHONE && "line-clamp-2")}>
               {s.suggestion}
             </span>
-            {s.proposal === "pending" && <span className="mt-1 block text-[11px] text-subtle-foreground">Summarising what this will do…</span>}
+            {s.proposal === "pending" && <span className="mt-1 block text-[12px] text-subtle-foreground">Summarising what this will do…</span>}
           </>
         )}
       </button>
-      <div className="mt-2 flex items-center gap-1.5">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           disabled={sending}
           onClick={accept}
           data-shortcut="ok"
+          data-confirm={confirm}
+          data-armed={armed}
           title='Replies "yes": Claude goes ahead with the suggested next step (a)'
-          className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-[background-color] hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:bg-primary/60"
+          className={cn(
+            "inline-flex h-7 items-center rounded-md border px-2.5 text-[12px] font-medium transition-[background-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            armed ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-transparent bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-primary/60",
+          )}
         >
-          {sending ? "Sending…" : "Ok"}
+          {sending ? "Sending…" : armed ? `Confirm: ${label[0]!.toLowerCase()}${label.slice(1)}` : label}
         </button>
         {!replying && (
           <button

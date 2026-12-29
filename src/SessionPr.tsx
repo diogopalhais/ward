@@ -36,7 +36,8 @@ export function PullRequests({ session: s, now }: { session: Session; now: numbe
   const prs = useSessionPrs(s);
   return (
     <>
-      {prs.map(({ branch, pr }) => (
+      {/* The work line links a merged one. */}
+      {prs.filter(({ pr }) => pr.verdict.can !== "merged").map(({ branch, pr }) => (
         <PullRequest key={pr.url} sessionKey={s.key} branch={branch} pr={pr} now={now} />
       ))}
       {error && !!s.work?.some((w) => w.repo && w.sha) && <p className="mt-2 text-[12px] text-destructive">Pull requests: {error}</p>}
@@ -64,9 +65,9 @@ function PullRequest({ sessionKey, branch, pr, now }: { sessionKey: string; bran
       <ChainOfThoughtHeader className="pointer-events-auto w-full">
         <span className="shrink-0">PR #{pr.number}</span>
         <Icon size={12} strokeWidth={2} aria-hidden className={cn("ml-0.5 shrink-0", className)} />
-        <span title={verdict.text} className={cn("max-w-[65%] shrink-0 truncate font-mono text-[11px]", className)}>{verdict.text}</span>
+        <span title={verdict.text} className={cn("max-w-[65%] shrink-0 truncate font-mono text-[12px]", className)}>{verdict.text}</span>
         {pr.commentCount > 0 && (
-          <span className="min-w-0 truncate font-mono text-[11px] text-subtle-foreground tabular-nums">
+          <span className="min-w-0 truncate font-mono text-[12px] text-subtle-foreground tabular-nums">
             · {pr.commentCount} {pr.commentCount === 1 ? "comment" : "comments"}
           </span>
         )}
@@ -75,7 +76,7 @@ function PullRequest({ sessionKey, branch, pr, now }: { sessionKey: string; bran
         <div className="pointer-events-auto relative flex flex-col gap-3 pb-1 text-[12px]">
           <section aria-label="Pull request" className="flex flex-col gap-1">
             <p className="break-words text-foreground">{pr.title}</p>
-            <div className="flex min-w-0 items-center gap-2 font-mono text-[11px] text-subtle-foreground tabular-nums">
+            <div className="flex min-w-0 items-center gap-2 font-mono text-[12px] text-subtle-foreground tabular-nums">
               <LinkBadge href={pr.url}>Open #{pr.number}</LinkBadge>
               <span className="min-w-0 truncate" title={`${branch} into ${pr.base}, in ${pr.repo}`}>
                 {branch} → {pr.base}
@@ -91,7 +92,7 @@ function PullRequest({ sessionKey, branch, pr, now }: { sessionKey: string; bran
 
           {live && (
             <section aria-label="Checks">
-              <h4 className="font-mono text-[11px] text-subtle-foreground tabular-nums">
+              <h4 className="font-mono text-[12px] text-subtle-foreground tabular-nums">
                 {checks.length === 0 ? "No checks" : `Checks · ${passed} of ${checks.length - by("skipped").length} passed`}
               </h4>
               {listed.length > 0 && (
@@ -106,7 +107,7 @@ function PullRequest({ sessionKey, branch, pr, now }: { sessionKey: string; bran
 
           {comments.length > 0 ? (
             <section aria-label="Comments">
-              <h4 className="font-mono text-[11px] text-subtle-foreground">Reviews and comments</h4>
+              <h4 className="font-mono text-[12px] text-subtle-foreground">Reviews and comments</h4>
               <ul className="mt-1 flex flex-col gap-2">
                 {shown.map((c) => (
                   <CommentRow key={c.id} comment={c} now={now} />
@@ -116,13 +117,13 @@ function PullRequest({ sessionKey, branch, pr, now }: { sessionKey: string; bran
                 <button
                   type="button"
                   onClick={() => setAll(!all)}
-                  className="mt-1.5 min-h-6 rounded-sm font-mono text-[11px] text-muted-foreground transition-[color] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="mt-1.5 min-h-6 rounded-sm font-mono text-[12px] text-muted-foreground transition-[color] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {all ? "Show fewer" : `Show all ${comments.length}`}
                 </button>
               )}
               {unlisted > 0 && (all || comments.length <= SHOW) && (
-                <p className="mt-1.5 text-[11px] text-subtle-foreground">{unlisted} older on GitHub</p>
+                <p className="mt-1.5 text-[12px] text-subtle-foreground">{unlisted} older on GitHub</p>
               )}
             </section>
           ) : (
@@ -204,14 +205,14 @@ function CommentRow({ comment: c, now }: { comment: PrComment; now: number }) {
         <Icon size={12} strokeWidth={2} aria-hidden className={cn("mt-[3px]", className)} />
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="min-w-0 truncate font-medium text-foreground">{c.author}</span>
-          {label && <span className={cn("shrink-0 font-mono text-[11px]", className)}>{label}</span>}
+          {label && <span className={cn("shrink-0 font-mono text-[12px]", className)}>{label}</span>}
         </span>
-        <span title={fullTime(c.at)} className="font-mono text-[11px] text-subtle-foreground tabular-nums">
+        <span title={fullTime(c.at)} className="font-mono text-[12px] text-subtle-foreground tabular-nums">
           {duration(now - c.at)}
         </span>
         <span className="col-start-2 col-end-4 min-w-0">
           {c.where && (
-            <span className="block truncate font-mono text-[11px] text-subtle-foreground" title={c.where}>
+            <span className="block truncate font-mono text-[12px] text-subtle-foreground" title={c.where}>
               {c.where}
               {c.replies ? ` · ${c.replies} ${c.replies === 1 ? "reply" : "replies"}` : ""}
             </span>

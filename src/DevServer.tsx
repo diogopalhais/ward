@@ -39,7 +39,7 @@ export function DevMarker({ branch }: { branch: string }) {
       here
       align="start"
       label={`Dev server, on ${branch || "a detached commit"}: change the branch`}
-      className="inline-flex h-6 max-w-full min-w-0 shrink items-center gap-1 rounded-sm bg-primary/15 px-1.5 font-mono text-[11px] leading-none font-normal text-primary transition-[background-color] hover:bg-primary/25"
+      className="inline-flex h-6 max-w-full min-w-0 shrink items-center gap-1 rounded-sm bg-primary/15 px-1.5 font-mono text-[12px] leading-none font-normal text-primary transition-[background-color] hover:bg-primary/25"
     >
       {(target) => (
         <>
@@ -149,16 +149,16 @@ function BranchMenu({ here = false, align, label, className, children }: {
                 >
                   <span className="grid h-4 w-3 shrink-0 place-items-center">{current && <Check size={12} strokeWidth={2.25} className="text-status-working" aria-label="Runs now" />}</span>
                   <span className="min-w-0 flex-1">
-                    <span className={cn("block truncate font-mono text-[11px] leading-4", current && "text-foreground")} title={b.name}>{b.name}</span>
-                    {note && !current && <span className="block text-[11px] leading-4 text-subtle-foreground">{note}</span>}
+                    <span className={cn("block truncate font-mono text-[12px] leading-4", current && "text-foreground")} title={b.name}>{b.name}</span>
+                    {note && !current && <span className="block text-[12px] leading-4 text-subtle-foreground">{note}</span>}
                   </span>
-                  <span className="shrink-0 text-[11px] leading-4 text-subtle-foreground tabular-nums">{ago(b.at)}</span>
+                  <span className="shrink-0 text-[12px] leading-4 text-subtle-foreground tabular-nums">{ago(b.at)}</span>
                 </Menu.Item>
               );
             })}
             {state && !here && !state.running && <p className="px-2 pt-1 pb-1.5 text-subtle-foreground">The dev server is stopped. Choose a branch to start it.</p>}
             {here && state?.branches.some((b) => b.plain && !b.blocked && b.name !== state.running?.branch) && (
-              <p className="mt-1 border-t border-border px-2 pt-1.5 pb-1 text-[11px] text-subtle-foreground">Older branches have no such menu. To come back from one, use the main Ward or scripts/dev.sh.</p>
+              <p className="mt-1 border-t border-border px-2 pt-1.5 pb-1 text-[12px] text-subtle-foreground">Older branches have no such menu. To come back from one, use the main Ward or scripts/dev.sh.</p>
             )}
             {state?.running && !here && (
               <>

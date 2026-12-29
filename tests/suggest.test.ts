@@ -54,3 +54,10 @@ test("a closing question asks for you, also when a yes does not answer it", () =
   assert.equal(closingQuestion("Which one?\n\nI took the first, and the tests pass."), undefined);
   assert.equal(closingQuestion(undefined), undefined);
 });
+
+test("a question with a choice gets no Ok, because a yes does not say which, but it still asks for you", () => {
+  const reply = "Both pages render.\n\nDo you want to keep this layout, or should I try the second one?";
+  assert.equal(suggestion(reply), undefined);
+  assert.equal(closingQuestion(reply), "Do you want to keep this layout, or should I try the second one?");
+  assert.equal(suggestion("Should I push it or not?"), "Should I push it or not?");
+});

@@ -286,6 +286,7 @@ export function demoSnapshot(): Snapshot {
         },
         proposal: {
           title: "Commit the README and open a PR against main",
+          action: "Commit and open PR",
           steps: [
             "Commit the shorter install section on docs/readme",
             "Take README screenshots in light and dark",

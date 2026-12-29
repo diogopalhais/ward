@@ -20,6 +20,7 @@ export interface Flow {
   next?: Action;
   more: Action[];
   text: string; // what is to do, or what it waits for
+  unsettled?: boolean; // the last stage is reached, but its checks fail or still run
 }
 
 /** How the snapshot names a branch. */
@@ -27,6 +28,9 @@ export const branchKey = (b: { repo?: string; branch?: string }) => `${b.repo}#$
 
 type Checks = "passed" | "failed" | "running" | "none";
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** All of it is merged, or on the default branch: what is left is to clean up. */
+export const isDone = (flow: Flow) => !flow.unsettled && flow.reached === flow.stages.length - 1 && flow.stages.length > 2 && (!flow.next || flow.next.id === "clean-up");
 
 /** `status`: what GitHub says about the branch; `main`: the repo's default branch there. Both are missing until GitHub answers. */
 export function flowOf(w: RepoWork, files: FileChanges | undefined, status?: BranchStatus, main?: { name: string; checks: Checks }): Flow {
@@ -81,7 +85,7 @@ export function flowOf(w: RepoWork, files: FileChanges | undefined, status?: Bra
 
   if (onBase) {
     const checks = main && main.name === w.branch ? main.checks : "none";
-    return flow(2, `Pushed to ${w.branch}${checks === "none" ? "" : checks === "failed" ? ", checks fail" : checks === "running" ? ", checks run" : ", checks passed"}`);
+    return { ...flow(2, `Pushed to ${w.branch}${checks === "none" ? "" : checks === "failed" ? ", checks fail" : checks === "running" ? ", checks run" : ", checks passed"}`), unsettled: checks === "failed" || checks === "running" };
   }
   if (!w.sha) return flow(1, "Nothing to push yet"); // a new branch with no commits of its own
   if (!status) return flow(2, "Pushed");

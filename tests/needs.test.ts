@@ -4,7 +4,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { needsYou, shownState } from "../core/needs.ts";
+import { needing, needsYou, shownState } from "../core/needs.ts";
 import { turnId } from "../core/outbox.ts";
 import { SetAside } from "../core/set-aside.ts";
 
@@ -25,4 +25,14 @@ test("a question set aside stays so after a restart, until Claude's next reply",
   await again.load();
   assert.ok(again.has(reply));
   assert.ok(!again.has({ ...reply, outcomeAt: 2 }));
+});
+
+test("a prompt comes before a question, then the longest wait", () => {
+  const list = [
+    { key: "a", state: "idle", asks: "Push?", stateSince: 1 },
+    { key: "b", state: "waiting", stateSince: 9 },
+    { key: "c", state: "waiting", stateSince: 5 },
+    { key: "d", state: "idle", stateSince: 0 },
+  ] as const;
+  assert.deepEqual(needing([...list]).map((s) => s.key), ["c", "b", "a"]);
 });
