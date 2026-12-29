@@ -1,9 +1,10 @@
 #!/bin/zsh
-# Opens Ward in your browser, and starts its server first if it is not running.
+# Opens Ward in its app, or in your browser without the app, and starts its server first if it is not running.
 #
 #   ward        open Ward
 #   ward dev    open the dev server (a branch, see scripts/dev.sh)
 #   ward stop   stop the server; the next `ward`, or the next login, starts it again
+#   ward start  start the server, and open nothing
 #   ward url    print the address
 set -euo pipefail
 
@@ -57,8 +58,10 @@ case "${1:-}" in
       echo "Starting Ward"
       start
     fi
-    open "http://ward.localhost:$WARD_MAIN_PORT"
+    # The app that scripts/install-app.sh made, when it is there.
+    open -b dev.ward.app 2>/dev/null || open "http://ward.localhost:$WARD_MAIN_PORT"
     ;;
+  start) is_ward "$WARD_MAIN_PORT" || start ;;
   dev)
     if ! is_ward "$WARD_DEV_PORT"; then
       other="$(holder "$WARD_DEV_PORT")"
@@ -81,7 +84,7 @@ case "${1:-}" in
     ;;
   url) echo "http://ward.localhost:$WARD_MAIN_PORT" ;;
   *)
-    sed -n '2,7s/^# \{0,1\}//p' "${0:A}"
+    sed -n '2,8s/^# \{0,1\}//p' "${0:A}"
     [[ "$1" == (-h|--help|help) ]] || exit 1
     ;;
 esac

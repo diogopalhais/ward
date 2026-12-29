@@ -46,7 +46,12 @@ final class Notifier: NSObject, NSApplicationDelegate, UNUserNotificationCenterD
 
   func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
     if let text = response.notification.request.content.userInfo["url"] as? String, let url = URL(string: text), url.scheme == "http" {
-      NSWorkspace.shared.open(url)
+      // Ward's own app shows the card when it is installed; the browser does otherwise.
+      var app = URLComponents(string: "ward://open")!
+      app.fragment = url.fragment
+      if NSWorkspace.shared.urlForApplication(withBundleIdentifier: "dev.ward.app") == nil || !NSWorkspace.shared.open(app.url!) {
+        NSWorkspace.shared.open(url)
+      }
     }
     done()
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.finish() }
