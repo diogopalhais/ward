@@ -77,6 +77,17 @@ Open <http://ward.localhost:29273>. Open <http://ward.localhost:29273/?demo> to 
 
 Ward lists your sessions with no other setup. **Connect Claude Code**, at the top of the window, adds the hooks and status line that give it prompt details, cost and context. To do it by hand, or to add the tool Claude reports with, see [the setup guide](docs/setup.md).
 
+## Use it as an app
+
+```bash
+scripts/install-app.sh              # put Ward.app in ~/Applications
+scripts/install-app.sh --uninstall  # remove it
+```
+
+Ward then has its own window and a Dock icon that counts the sessions that need you, and needs no browser. It starts the server when it is off, and a click on a notification opens it. Links to other sites open in your browser. **Window › Keep on Top** (⇧⌘T) keeps it above your other windows.
+
+The script builds the app on your Mac, so it needs Apple’s command line tools (`xcode-select --install`). Run it again after you move the folder or change a port.
+
 ## Keep it beside your terminal
 
 ```bash
@@ -85,7 +96,7 @@ scripts/install.sh --uninstall  # remove all three
 ```
 
 - A login agent starts the server at login and restarts it if it stops. Its log is `~/Library/Logs/ward.log`. While it runs, `pnpm dev` stops with "Found another Vite dev process", because the server is already running.
-- The `ward` command opens Ward from any terminal, and starts it first if needed. `ward stop` stops it.
+- The `ward` command opens Ward from any terminal, in its app when you installed it, and starts it first if needed. `ward stop` stops it.
 - An iTerm script adds Ward to the Toolbelt each time iTerm starts, and opens the Toolbelt in each window. It needs iTerm's Python runtime (**Scripts › Manage › Install Python Runtime**). Then tick **View › Toolbelt › Ward** once.
 - Run the script again after you move the folder, change Node or change a port.
 

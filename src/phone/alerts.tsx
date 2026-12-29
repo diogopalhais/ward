@@ -129,12 +129,22 @@ export function useAlertTarget(ready: boolean) {
   const target = useRef(new URLSearchParams(location.hash.slice(1)).get("s"));
   useEffect(() => {
     if (!ready) return;
-    if (target.current) {
+    const show = () => {
+      if (!target.current) return;
       reveal(target.current);
       target.current = null;
       history.replaceState(null, "", location.pathname + location.search);
+    };
+    show();
+    if (!PHONE) {
+      // Ward's app asks an open page for a card this way.
+      const onHash = () => {
+        target.current = new URLSearchParams(location.hash.slice(1)).get("s");
+        show();
+      };
+      addEventListener("hashchange", onHash);
+      return () => removeEventListener("hashchange", onHash);
     }
-    if (!PHONE) return;
     const onMessage = (e: MessageEvent) => typeof e.data?.show === "string" && reveal(e.data.show);
     navigator.serviceWorker?.addEventListener("message", onMessage);
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);

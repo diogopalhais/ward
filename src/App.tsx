@@ -64,6 +64,10 @@ export function App() {
   const working = count("working");
   const mood: WardMood = waiting > 0 ? "alert" : working === 0 ? "sleep" : "watch";
   useEffect(() => setWardFavicon(mood), [mood]);
+  // Ward's own app shows the count on its Dock icon.
+  useEffect(() => {
+    if (snapshot) (window as { webkit?: { messageHandlers?: { ward?: { postMessage(m: object): void } } } }).webkit?.messageHandlers?.ward?.postMessage({ needsYou: waiting });
+  }, [waiting, !snapshot]);
   // One sentence beside the ward says what its mood means. The counts by state are in the Sessions totals.
   // The short form fits beside the branch in a sidebar; the sentence shows when the header is wider.
   const [headline, short] =

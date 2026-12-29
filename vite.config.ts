@@ -128,7 +128,7 @@ function currentBranch(root: string): Promise<string> {
 }
 
 // Runs the watcher inside the dev server and streams snapshots to the window
-// with server-sent events. The Tauri app will host the same core later.
+// with server-sent events. The browser, iTerm's Toolbelt and Ward's own app (core/mac/window.swift) show the same page.
 function ward(): Plugin {
   return {
     name: "ward-api",
