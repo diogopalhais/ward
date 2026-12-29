@@ -16,6 +16,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
   var window: NSWindow!
   var web: WKWebView!
   var starting = false
+  var blank = 0 // how many times in a row the page loaded and showed nothing
   var started = false // by the app, since the page last loaded: it tries once, then says what is wrong
   var card: String? // asked for before the page was there
 
@@ -103,6 +104,20 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigation
     guard web.url?.host == home.host else { return }
     started = false
     go()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.check() }
+  }
+
+  /// A page that loads while the server restarts can be an error page or miss
+  /// its scripts. It stays empty and cannot recover, so load it again.
+  func check() {
+    guard web.url?.host == home.host, !web.isLoading else { return }
+    web.evaluateJavaScript("document.getElementById('root')?.childElementCount ?? 0") { shown, _ in
+      if let n = shown as? Int, n > 0 { self.blank = 0; return }
+      self.blank += 1
+      if self.blank < 5 { return self.open() }
+      self.blank = 0
+      self.say("Ward’s page stays empty.", "Its log is ~/Library/Logs/ward.log.", retry: true)
+    }
   }
   func webViewWebContentProcessDidTerminate(_: WKWebView) { open() }
   func webView(_: WKWebView, didFail _: WKNavigation!, withError error: Error) { failed(error) }
