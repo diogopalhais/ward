@@ -88,14 +88,17 @@ scripts/install.sh --uninstall  # remove all three
 
 ## Answer from your phone
 
-This is off until you set it up. It uses [Tailscale](https://tailscale.com), a private network between your own devices, so the page is not on the internet.
+This is off until you set it up. Open the phone panel at the top of the window: it guides you through three steps, and each one completes by itself.
 
-1. Install Tailscale on your Mac and on your phone, and sign in on both.
-2. In Ward, open the phone panel at the top of the window and turn on the phone page. Tailscale can ask you to allow https in your network first.
-3. Select **Pair a phone** and scan the code. On an iPhone, tap **Share › Add to Home Screen**, open Ward from there and type the code: only the Home Screen app can show alerts.
-4. In Ward on the phone, tap **Turn on alerts**.
+1. **Connect this Mac.** Select the button and sign in to [Tailscale](https://tailscale.com), a private network between your own devices. Ward runs a small Tailscale node of its own, so you need no app, password or VPN on the Mac. It installs Tailscale's command-line tool with Homebrew if it is missing. If your Mac already uses Tailscale, Ward uses that.
+2. **Connect your phone.** Scan the code to get the Tailscale app, and sign in with the same account.
+3. **Pair your phone.** Scan the code to open Ward. On an iPhone, tap **Share › Add to Home Screen**, open Ward from there and type the code: only the Home Screen app can show alerts.
+
+Then tap **Turn on alerts** on the phone.
 
 A code pairs one phone and lasts 10 minutes. The panel lists the paired phones, and **Remove** cuts one off at once. Your Mac must be awake, and the session must run in iTerm or Rex. An answer that you type into a prompt still needs the Mac.
+
+Ward's node runs in a macOS sandbox, so other devices can reach only the phone page through it, not the other servers on your Mac. Its name in your network is `ward`. Like every https address, that name appears in a public list of certificates.
 
 The page has a server of its own on port 29276 (`WARD_PHONE_PORT`), which accepts requests only through Tailscale and only from paired phones. Never share Ward's main port with other devices: it has no login.
 
