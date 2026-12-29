@@ -10,6 +10,8 @@ import { defineConfig, type Plugin } from "vite";
 import { devState, switchDev } from "./core/dev-branch.ts";
 import { connect } from "./core/connect.ts";
 import { DATA_DIR } from "./core/data-dir.ts";
+import { MacAlerts } from "./core/mac/alerts.ts";
+import { Notifier } from "./core/mac/notifier.ts";
 import { Alerts } from "./core/phone/alerts.ts";
 import { Devices } from "./core/phone/devices.ts";
 import { PhoneBuild } from "./core/phone/build.ts";
@@ -132,11 +134,23 @@ function ward(): Plugin {
     name: "ward-api",
     configureServer(server) {
       const watcher = new Watcher();
-      void loadSettings().then((settings) => watcher.setSound(settings.sound));
+      void loadSettings().then((settings) => {
+        watcher.setSound(settings.sound);
+        watcher.setNotify((macAlerts.on = settings.notify));
+      });
+      // Notifications on this Mac, from the main server only, as the sound is.
+      const notifier = new Notifier(join(DATA_DIR, "notifier"));
+      const page = `http://${IS_MAIN ? "ward" : "dev.ward"}.localhost:${PORT}/`;
+      const macAlerts = new MacAlerts(
+        (key) => watcher.snapshot().sessions.find((s) => s.key === key),
+        (session, title, text) => void notifier.show(title, text, `${page}#s=${encodeURIComponent(session.key)}`).catch((e) => console.warn(`[ward] a notification was not shown: ${e.message}`)),
+      );
+      watcher.onFinish = (session, worked) => IS_MAIN && macAlerts.finished(session, worked);
       // A short system sound when a session starts waiting on you. Only the main server
       // plays it, so a dev server running beside it does not play it twice.
       watcher.onAlert = (session) => {
         if (IS_MAIN) alerts.waiting(session);
+        if (IS_MAIN) macAlerts.waiting(session);
         if (IS_MAIN && watcher.sound) execFile("afplay", ["-v", "0.6", "/System/Library/Sounds/Tink.aiff"], { timeout: 3000 }, () => {});
       };
       watcher.start();
@@ -270,16 +284,36 @@ function ward(): Plugin {
         });
       }
 
-      server.middlewares.use("/api/sound", (req, res) => {
+      // How this Mac tells you: { sound }, { needsYou } or { finished } turns one on or off; { test } shows a notification.
+      server.middlewares.use("/api/alerts", (req, res) => {
         if (!allowed(req)) {
           res.statusCode = 403;
           return res.end();
         }
-        const on = new URL(req.url ?? "", "http://x").searchParams.get("on") === "1";
-        watcher.setSound(on);
-        void loadSettings().then((settings) => saveSettings({ ...settings, sound: on }));
-        res.statusCode = 204;
-        res.end();
+        const change = async (body: any) => {
+          if (body?.test === true) return notifier.show("Ward", "Notifications work on this Mac", page);
+          const settings = await loadSettings();
+          if (typeof body?.sound === "boolean") {
+            await saveSettings({ ...settings, sound: body.sound });
+            return watcher.setSound(body.sound);
+          }
+          const what = (["needsYou", "finished"] as const).find((k) => typeof body?.[k] === "boolean");
+          if (!what) throw new Error("Unknown setting.");
+          if (body[what]) await notifier.allow();
+          const notify = { ...(await loadSettings()).notify, [what]: body[what] };
+          await saveSettings({ ...(await loadSettings()), notify });
+          watcher.setNotify((macAlerts.on = notify));
+        };
+        readJson(req).then(change).then(
+          () => {
+            res.statusCode = 204;
+            res.end();
+          },
+          (error) => {
+            res.statusCode = 409;
+            res.end((error as Error).message);
+          },
+        );
       });
 
       // Setup files and skills, read when the window asks (they change rarely).

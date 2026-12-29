@@ -126,14 +126,15 @@ export function AlertsPanel({ alerts: a }: { alerts: Alerts }) {
 
 /** Shows the card of the session that an alert named, once its card is here. */
 export function useAlertTarget(ready: boolean) {
-  const target = useRef(PHONE ? new URLSearchParams(location.hash.slice(1)).get("s") : null);
+  const target = useRef(new URLSearchParams(location.hash.slice(1)).get("s"));
   useEffect(() => {
-    if (!PHONE || !ready) return;
+    if (!ready) return;
     if (target.current) {
       reveal(target.current);
       target.current = null;
       history.replaceState(null, "", location.pathname + location.search);
     }
+    if (!PHONE) return;
     const onMessage = (e: MessageEvent) => typeof e.data?.show === "string" && reveal(e.data.show);
     navigator.serviceWorker?.addEventListener("message", onMessage);
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);

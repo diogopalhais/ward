@@ -497,9 +497,16 @@ export interface DevState {
   branches: { name: string; at: number; blocked?: string; plain?: boolean }[]; // plain: its page has no branch menu to come back with
 }
 
+/** When this Mac shows a notification. */
+export interface NotifyOn {
+  needsYou: boolean;
+  finished: boolean;
+}
+
 export interface Snapshot {
   now: number;
   sound: boolean;
+  notify: NotifyOn;
   connection?: Connection; // undefined when Claude Code's settings cannot be read
   prs: PullRequests;
   /** The sessions' pushed branches and their pull requests, by "owner/name#branch". */

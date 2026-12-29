@@ -1,4 +1,4 @@
-import { Bot, ChevronRight, ClipboardList, FastForward, FilePen, GitBranch, Server, ShieldOff, Volume2, VolumeOff, X, type LucideIcon } from "lucide-react";
+import { Bot, ChevronRight, ClipboardList, FastForward, FilePen, GitBranch, Server, ShieldOff, X, type LucideIcon } from "lucide-react";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Project, PullRequest, PullRequests, Service, Session, SessionState } from "../core/types.ts";
 import { Creature, poseOf } from "@/components/creature/creature";
@@ -16,6 +16,7 @@ import { useStored } from "./useStored.ts";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/tabs/tabs";
 import { PhoneButton, PhonePanel } from "./Phone.tsx";
 import { PhoneTabs, type PhoneTab } from "./phone/tabs.tsx";
+import { AlertsButton as MacAlertsButton, AlertsPanel as MacAlertsPanel } from "./Alerts.tsx";
 import { AlertsButton, AlertsPanel, useAlerts, useAlertTarget } from "./phone/alerts.tsx";
 import { PHONE } from "./phone/on.ts";
 import { CloseButton, CompactButton, NotNowButton, MenuChoices, OutgoingAnswer, ReplyBox, ReplyButton, StopButton, Suggestion } from "./Actions.tsx";
@@ -47,6 +48,7 @@ export function App() {
   useOutsideLinks();
   const [starting, setStarting] = useState(false);
   const [phone, setPhone] = useState(false);
+  const [macAlerts, setMacAlerts] = useState(false);
   const dev = useInstance(demo || PHONE);
   const alerts = useAlerts();
   const [tab, setTab] = useState<PhoneTab>("sessions"); // on a phone, the totals and panels have a tab of their own
@@ -117,13 +119,14 @@ export function App() {
               <NewSessionHeaderButton open={starting} onToggle={() => setStarting(!starting)} />
               <PhoneButton open={phone} onToggle={() => setPhone(!phone)} />
               <ShortcutsButton open={keys.help} onToggle={() => keys.setHelp(!keys.help)} />
-              {snapshot && <SoundToggle on={snapshot.sound} />}
+              {snapshot && <MacAlertsButton on={snapshot.sound || snapshot.notify.needsYou || snapshot.notify.finished} open={macAlerts} onToggle={() => setMacAlerts(!macAlerts)} />}
             </>
           )}
         </div>
       </div>
       {starting && <NewSessionPanel now={now} onDone={() => setStarting(false)} />}
       {phone && <PhonePanel now={now} />}
+      {macAlerts && snapshot && <MacAlertsPanel sound={snapshot.sound} notify={snapshot.notify} />}
       {PHONE && alerts.open && <AlertsPanel alerts={alerts} />}
       {keys.help && <ShortcutsHelp />}
       </header>
@@ -993,23 +996,6 @@ const WAIT_LABEL: Record<NonNullable<Session["waiting"]>["kind"], string> = {
   job: "needs you",
 };
 
-
-/** Turns the sound on or off for sessions that start waiting on you. */
-function SoundToggle({ on }: { on: boolean }) {
-  const Icon = on ? Volume2 : VolumeOff;
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label="Sound when a session waits on you"
-      title={on ? "Sound is on. Click to mute." : "Sound is off. Click to turn it on."}
-      onClick={() => !demo && fetch(`/api/sound?on=${on ? 0 : 1}`, { method: "POST" })}
-      className="relative -my-1 -mr-1.5 grid size-6 shrink-0 place-items-center self-center rounded-md text-subtle-foreground transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-    >
-      <Icon size={14} strokeWidth={2} aria-hidden />
-    </button>
-  );
-}
 
 /** The open PR you wrote for this session's branch, if any. */
 function prFor(s: Session, projectRepo: string | undefined, prs: PullRequest[] | undefined) {

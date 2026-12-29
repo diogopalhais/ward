@@ -244,7 +244,7 @@ test("removing a phone closes its open page at once", async () => {
 
 test("the stream: compressed as one text, without the Mac's settings", async () => {
   const headers = { ...(await pair()), "Accept-Encoding": "br" };
-  current = { ...current, sound: true, connection: { state: "secret" } } as never;
+  current = { ...current, sound: true, notify: {}, connection: { state: "secret" } } as never;
   const text = await new Promise<string>((resolve, reject) => {
     const req = http.get({ port: (server.address() as AddressInfo).port, host: "127.0.0.1", path: "/api/stream", headers: { Host: "ward.x.ts.net", "Tailscale-User-Login": "me", ...headers } }, (res) => {
       assert.equal(res.headers["content-encoding"], "br");
@@ -254,7 +254,7 @@ test("the stream: compressed as one text, without the Mac's settings", async () 
   });
   const seen = JSON.parse(text.slice("data: ".length));
   assert.equal(seen.sessions[0].title, "Fix it");
-  assert.ok(!("sound" in seen) && !("connection" in seen));
+  assert.ok(!("sound" in seen) && !("notify" in seen) && !("connection" in seen));
 });
 
 test("a paired phone reads a session's diff and the standup", async () => {
