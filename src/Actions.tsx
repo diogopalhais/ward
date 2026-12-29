@@ -139,6 +139,11 @@ export function OutgoingAnswer({ session: s, outgoing: out, now, onEdit, onError
   );
 }
 
+/** The name of a button in a card's corner. A narrow card shows only the icon, so the title gets the room; a confirmation always shows in full. */
+function CornerLabel({ full, children }: { full?: boolean; children: string }) {
+  return <span className={cn(!full && !PHONE && "@max-[30rem]/card:sr-only")}>{children}</span>;
+}
+
 /** A small button that stops the session's turn, like pressing Esc. It asks once before it acts. */
 export function StopButton({ session: s, onError }: { session: Session; onError: (m: string) => void }) {
   const [armed, setArmed] = useState(false);
@@ -168,7 +173,7 @@ export function StopButton({ session: s, onError }: { session: Session; onError:
       )}
     >
       <Square size={10} strokeWidth={2.5} aria-hidden />
-      {armed ? "Confirm stop" : "Stop"}
+      <CornerLabel full={armed}>{armed ? "Confirm stop" : "Stop"}</CornerLabel>
     </button>
   );
 }
@@ -226,7 +231,7 @@ export function CloseButton({ session: s, onError }: { session: Session; onError
       )}
     >
       <LogOut size={11} strokeWidth={2} aria-hidden />
-      {state === "armed" ? "Confirm close" : state === "closing" ? "Closing…" : "Close"}
+      <CornerLabel full={state !== "idle"}>{state === "armed" ? "Confirm close" : state === "closing" ? "Closing…" : "Close"}</CornerLabel>
     </button>
   );
 }
@@ -307,7 +312,7 @@ export function ReplyBox({ session: s, draft = "", onError, onClose }: { session
 }
 
 /** A small button that opens the reply field. */
-export function ReplyButton({ onClick }: { onClick: () => void }) {
+export function ReplyButton({ full, onClick }: { full?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -317,7 +322,7 @@ export function ReplyButton({ onClick }: { onClick: () => void }) {
       className="pointer-events-auto relative inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[12px] border-border text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <MessageSquare size={11} strokeWidth={2} aria-hidden />
-      Reply
+      <CornerLabel full={full}>Reply</CornerLabel>
     </button>
   );
 }
@@ -339,7 +344,7 @@ export function CompactButton({ session: s, onError }: { session: Session; onErr
       className="pointer-events-auto relative inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[12px] border-status-waiting/40 text-status-waiting-foreground transition-[background-color] hover:bg-status-waiting/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:text-subtle-foreground"
     >
       <Shrink size={11} strokeWidth={2} aria-hidden />
-      {sending ? "Compacting…" : "Compact"}
+      <CornerLabel full={sending}>{sending ? "Compacting…" : "Compact"}</CornerLabel>
     </button>
   );
 }

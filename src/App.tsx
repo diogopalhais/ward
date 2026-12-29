@@ -1,4 +1,4 @@
-import { Bot, ChevronRight, ClipboardList, FastForward, FilePen, GitBranch, Server, ShieldOff, X, type LucideIcon } from "lucide-react";
+import { Bot, ChevronRight, GitBranch, Server, ShieldOff, X } from "lucide-react";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Project, PullRequest, PullRequests, Service, Session, SessionState } from "../core/types.ts";
 import { Creature, poseOf } from "@/components/creature/creature";
@@ -679,6 +679,11 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
     setTimeout(() => setError(undefined), 5000);
   }
 
+  function reply() {
+    setReplying(true);
+    setOpen(true);
+  }
+
   async function jump() {
     setError(undefined);
     if (demo) return;
@@ -722,7 +727,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
         />
       )}
 
-      <div className={cn("pointer-events-none relative", nested ? "py-1.5 pr-2 pl-2.5" : "py-2.5 pr-3 pl-3.5")}>
+      <div className={cn("@container/card pointer-events-none relative", nested ? "py-1.5 pr-2 pl-2.5" : "py-2.5 pr-3 pl-3.5")}>
         <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
@@ -753,50 +758,42 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
               ))}
             </span>
           )}
-          <ModeBadge mode={s.permissionMode} />
-          {ended && !PHONE ? (
+          {/* What you can do with the session, always in this corner. Answers and the next step sit with what they are about, below. */}
+          {s.state === "working" && jumpable && <StopButton session={s} onError={fail} />}
+          {idle && !PHONE && contextHigh(s) && <CompactButton session={s} onError={fail} />}
+          {idle && !s.asks && !s.suggestion && (!s.plan || PHONE) && !replying && <ReplyButton onClick={reply} />}
+          {idle && !PHONE && <CloseButton session={s} onError={fail} />}
+          {ended && !PHONE && (
             <button
               type="button"
               aria-label={`Dismiss ${s.title}`}
+              title="Remove this card"
               onClick={() => fetch(`/api/dismiss?key=${encodeURIComponent(s.key)}`, { method: "POST" })}
               className="pointer-events-auto relative -my-1 -mr-1 grid size-6 shrink-0 place-items-center self-center rounded-md text-subtle-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <X size={14} strokeWidth={2} aria-hidden />
             </button>
-          ) : (
-            <span title={`Started ${fullTime(s.activeSince)}`} className="shrink-0 font-mono text-[12px] text-subtle-foreground tabular-nums">
-              {duration(now - s.activeSince)}
-            </span>
           )}
         </div>
 
-        {/* An idle card can hold several actions: the ones that do not fit move to a second line, on the right. */}
-        <div className={cn("mt-1 flex min-w-0 items-center gap-2", idle && "flex-wrap justify-end gap-y-1")}>
-          <StatusBadge
-            className={cn(idle && "mr-auto")}
-            status={shownState(s)}
-            label={s.state === "unknown" ? s.registryStatus || undefined : undefined}
-            since={since(s, now)}
-          />
-          {summaryOf(s) ? <span className="flex-1" /> : <Detail session={s} />}
-          {s.state === "working" && jumpable && <StopButton session={s} onError={fail} />}
-          {idle && !PHONE && contextHigh(s) && <CompactButton session={s} onError={fail} />}
-          {idle && !s.suggestion && (!s.plan || PHONE) && !replying && (
-            <ReplyButton
-              onClick={() => {
-                setReplying(true);
-                setOpen(true);
-              }}
-            />
-          )}
-          {idle && s.asks && !s.suggestion && <NotNowButton session={s} onError={fail} />}
-          {idle && !PHONE && <CloseButton session={s} onError={fail} />}
+        <div className="mt-1 flex min-w-0 items-center gap-2">
+          <StatusBadge status={shownState(s)} label={s.state === "unknown" ? s.registryStatus || undefined : undefined} since={since(s, now)} />
+          <NoAskBadge mode={s.permissionMode} />
+          {!summaryOf(s) && <Detail session={s} />}
         </div>
 
         <Summary session={s} />
         {/* A question that a yes does not answer: the ones it does answer have a box with Ok, below. */}
         {s.asks && !s.suggestion && !sending && (
-          <p className="mt-1 text-[12px] leading-[18px] font-medium break-words text-foreground">{s.asks}</p>
+          <div className="mt-1">
+            <p className="text-[12px] leading-[18px] font-medium break-words text-foreground">{s.asks}</p>
+            {idle && !replying && (
+              <div className="mt-1.5 flex items-center gap-1.5">
+                <ReplyButton full onClick={reply} />
+                <NotNowButton session={s} onError={fail} />
+              </div>
+            )}
+          </div>
         )}
         {PHONE && s.state === "waiting" && !sending && <Asks session={s} />}
         {!ended && <WorkFlow session={s} idle={idle && !PHONE} quiet={!!s.plan || !!s.suggestion} onError={fail} />}
@@ -868,7 +865,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
 
             {s.activity && <ActivityPanel sessionKey={s.key} activity={s.activity} live={s.state === "working"} waits={s.waits} now={now} />}
 
-            <Meta session={s} pr={hasPr ? undefined : pr} />
+            <Meta session={s} now={now} pr={hasPr ? undefined : pr} />
           </div>
         )}
 
@@ -932,29 +929,22 @@ function Summary({ session: s }: { session: Session }) {
   );
 }
 
-const MODES: Record<string, { label: string; icon: LucideIcon; title: string; warn?: boolean }> = {
-  plan: { label: "plan", icon: ClipboardList, title: "Plan mode: Claude only reads and plans until you approve the plan" },
-  acceptEdits: { label: "edits", icon: FilePen, title: "Accept edits: file edits go through without asking; commands still ask" },
-  auto: { label: "auto", icon: FastForward, title: "Auto mode: a classifier approves safe actions, so fewer prompts reach you" },
-  bypassPermissions: { label: "bypass", icon: ShieldOff, title: "Bypass permissions: nothing asks before it runs", warn: true },
-  dontAsk: { label: "don't ask", icon: ShieldOff, title: "Don't ask: actions that would ask are refused instead", warn: true },
+const MODES: Record<string, { label: string; title: string; warn?: boolean }> = {
+  plan: { label: "plan", title: "Plan mode: Claude only reads and plans until you approve the plan" },
+  acceptEdits: { label: "edits", title: "Accept edits: file edits go through without asking; commands still ask" },
+  auto: { label: "auto", title: "Auto mode: a classifier approves safe actions, so fewer prompts reach you" },
+  bypassPermissions: { label: "bypass", title: "Bypass permissions: nothing asks before it runs", warn: true },
+  dontAsk: { label: "don't ask", title: "Don't ask: actions that would ask are refused instead", warn: true },
 };
 
-/** The session's permission mode, when it is not the default: it decides how often the session stops to ask you. */
-function ModeBadge({ mode }: { mode?: string }) {
+/** A mode in which Claude never asks you. It stays beside the status, also on a folded card. The other modes are in the last line. */
+function NoAskBadge({ mode }: { mode?: string }) {
   const m = mode ? MODES[mode] : undefined;
-  if (!m) return null;
-  const Icon = m.icon;
+  if (!m?.warn) return null;
   return (
-    <span
-      title={m.title}
-      className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 font-mono text-[12px]",
-        m.warn ? "bg-destructive/12 text-destructive" : "bg-foreground/[0.07] text-muted-foreground",
-      )}
-    >
-      <Icon size={11} strokeWidth={2} aria-hidden />
-      <span className={cn(PHONE && "sr-only")}>{m.label}</span>
+    <span title={m.title} className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-destructive/12 px-1.5 py-px font-mono text-[12px] text-destructive">
+      <ShieldOff size={11} strokeWidth={2} aria-hidden />
+      {m.label}
     </span>
   );
 }
@@ -1014,7 +1004,8 @@ function contextHigh(s: Session) {
   return s.state !== "ended" && (s.contextPercent ?? 0) >= 80;
 }
 
-function Meta({ session: s, pr }: { session: Session; pr?: PullRequest }) {
+function Meta({ session: s, now, pr }: { session: Session; now: number; pr?: PullRequest }) {
+  const mode = s.permissionMode ? MODES[s.permissionMode] : undefined;
   const where = s.job ? `job ${s.job.id}` : s.kind === "bg" ? "bg" : s.terminal === "other" ? s.terminalName : s.terminal;
   const high = contextHigh(s);
   const context =
@@ -1026,16 +1017,17 @@ function Meta({ session: s, pr }: { session: Session; pr?: PullRequest }) {
   const parts: { text: string; warn?: boolean; title?: string }[] = [
     { text: model(s.model) ?? "" },
     { text: context ?? "", warn: high, title: high ? "Claude Code compacts the conversation on its own soon" : undefined },
+    { text: mode && !mode.warn ? mode.label : "", title: mode?.title },
     { text: s.cost != null ? money(s.cost) : "" },
     { text: s.job?.tokens ? `${tokens(s.job.tokens)} tokens` : "", title: "Tokens the job has used" },
     { text: where ?? "" },
+    { text: `started ${duration(now - s.activeSince)} ago`, title: `Started ${fullTime(s.activeSince)}` },
   ].filter((p) => p.text);
   if (high) parts.unshift(...parts.splice(1, 1)); // the warning first, so truncation never hides it
   // The work line above names a branch in another folder. "HEAD" is what Claude Code says in a folder with no branch.
   const elsewhere = !!s.work?.length && !s.work.some((w) => w.own && (w.edited || w.ahead));
   const branch = elsewhere || s.branch === "HEAD" ? undefined : s.branch;
   const rest = parts.map((p) => p.text).join(" · ");
-  if (!branch && !rest) return null;
   return (
     <p className="mt-1 flex min-w-0 items-center gap-2 font-mono text-[12px] text-subtle-foreground">
       {branch && (
