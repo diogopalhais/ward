@@ -614,5 +614,11 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // A fixed port: the Toolbelt, the hooks and the status line all look for the one in ports.env, so a busy
   // port must fail, not move. scripts/dev.sh runs a second server on the dev port (WARD_PORT).
-  server: { port: PORT, strictPort: true, host: "127.0.0.1" },
+  server: {
+    port: PORT,
+    strictPort: true,
+    host: "127.0.0.1",
+    // Vite lets every page on localhost read its answers. Here they hold your sessions, diffs and pairing codes.
+    cors: false,
+  },
 });
