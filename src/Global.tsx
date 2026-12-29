@@ -40,16 +40,10 @@ export function GlobalArea({ snapshot, now, demo, searching, onSearch }: { snaps
   const toggle = (p: Part) => setOpen(open === p ? "none" : p);
 
   return (
-    <section aria-label="Totals and shared items" className={cn("border-b border-border px-4 pb-1.5", PHONE ? "pt-3" : "pt-1.5")}>
-      {PHONE && <Totals snapshot={snapshot} now={now} />}
-      {/* One row in a wide window: the totals, then the panels. */}
-      <div className={cn("-mx-1.5 flex flex-wrap items-center justify-between gap-x-4", PHONE && "mt-3")}>
-      {!PHONE && (
-        <div className="flex min-w-0 grow items-center gap-1 min-[64rem]:grow-0">
-          <TotalsLine snapshot={snapshot} now={now} open={totals} onToggle={() => setTotals(!totals)} />
-          <SearchButton open={searching} onToggle={onSearch} />
-        </div>
-      )}
+    <>
+    {/* The tabs have a row of their own, with what they open right below them. */}
+    <section aria-label="Shared items" className="border-b border-border px-4 py-1.5">
+      <div className="-mx-1.5 flex items-start justify-between gap-x-2">
       <div role="group" aria-label="Show" className="flex flex-wrap gap-x-0.5">
         <PartButton
           icon={CircleHelp}
@@ -95,12 +89,8 @@ export function GlobalArea({ snapshot, now, demo, searching, onSearch }: { snaps
           onClick={() => toggle("skills")}
         /></>}
       </div>
+      {!PHONE && <SearchButton open={searching} onToggle={onSearch} />}
       </div>
-      {totals && !PHONE && (
-        <div id="totals" className="pt-2 pb-2.5">
-          <Totals snapshot={snapshot} now={now} />
-        </div>
-      )}
       {/* Rows reach 6px past the text on each side for their hover background, so the
           panel pads 6px on each side to hold them, and never scrolls sideways: text that
           does not fit ends in an ellipsis. */}
@@ -116,6 +106,19 @@ export function GlobalArea({ snapshot, now, demo, searching, onSearch }: { snaps
         </div>
       )}
     </section>
+    <section aria-label="Totals" className={cn("border-b border-border px-4", PHONE ? "py-3" : "py-1.5")}>
+      {!PHONE && (
+        <div className="-mx-1.5 flex">
+          <TotalsLine snapshot={snapshot} now={now} open={totals} onToggle={() => setTotals(!totals)} />
+        </div>
+      )}
+      {(PHONE || totals) && (
+        <div id="totals" className={cn(!PHONE && "pt-2 pb-2.5")}>
+          <Totals snapshot={snapshot} now={now} />
+        </div>
+      )}
+    </section>
+    </>
   );
 }
 
