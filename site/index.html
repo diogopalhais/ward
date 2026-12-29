@@ -7,19 +7,19 @@
     <title>Ward: the control panel for Claude Code</title>
     <meta
       name="description"
-      content="Ward is the control panel for Claude Code on your Mac: where every session stands, how the day is going across all of them, and which ones wait on you. Free and open source."
+      content="Ward is the control panel for Claude Code on your Mac: where every agent stands, how the day is going across all of them, and which ones wait on you. Free and open source."
     />
     <meta property="og:title" content="Ward: the control panel for Claude Code" />
     <meta
       property="og:description"
-      content="A window beside your terminal that shows where every Claude Code session stands, the day's totals and limits, and the sessions that wait on you."
+      content="A window beside your terminal that shows where every Claude Code agent stands, the day's totals and limits, and the agents that wait on you."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://diogopalhais.xyz/ward/" />
     <meta property="og:image" content="https://diogopalhais.xyz/ward/images/banner.png" />
     <meta property="og:image:width" content="2560" />
     <meta property="og:image:height" content="1280" />
-    <meta property="og:image:alt" content="Ward, the control panel for Claude Code: the pixel ward logo and its wordmark, above a row of session creatures." />
+    <meta property="og:image:alt" content="Ward, the control panel for Claude Code: the pixel ward logo and its wordmark, above a row of agent creatures." />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://diogopalhais.xyz/ward/" />
     <meta name="theme-color" content="#f8faf9" media="(prefers-color-scheme: light)" />
@@ -51,10 +51,10 @@
       <!-- Hero -->
       <section class="hero wrap">
         <p class="eyebrow"><span>For Claude Code on macOS</span> · <span>Free and open source</span></p>
-        <h1>Every session, the whole day, and <span class="needs">what needs you</span>.</h1>
+        <h1>Every agent, the whole day, and <span class="needs">what needs you</span>.</h1>
         <p class="lead">
           Ward is the control panel for Claude Code on your Mac. It sits beside your terminal and shows where every
-          session stands, how the day is going across all of them, and which ones wait on you. Act on any of them from
+          agent stands, how the day is going across all of them, and which ones wait on you. Act on any of them from
           the same window.
         </p>
         <div class="cta">
@@ -82,7 +82,7 @@
             <div class="panel-head">
               <div class="panel-status">
                 <p class="panel-say" id="counts" aria-live="polite"></p>
-                <div class="waiters" id="waiters" role="group" aria-label="Sessions waiting on you"></div>
+                <div class="waiters" id="waiters" role="group" aria-label="Agents waiting on you"></div>
               </div>
               <span class="panel-brand"><img class="ward" id="panel-ward" src="images/ward-16-watch.png" data-size="16" width="12" height="16" alt="" /><span class="wordmark">Ward</span></span>
             </div>
@@ -90,7 +90,7 @@
           </div>
         </div>
         <p class="demo-note" id="demo-note">
-          You work in the <span class="mono">api</span> tab. The sessions in the other tabs keep going, and Ward
+          You work in the <span class="mono">api</span> tab. The agents in the other tabs keep going, and Ward
           shows them. When one stops to ask, answer it here.
         </p>
       </section>
@@ -98,9 +98,9 @@
       <!-- Features -->
       <section id="features" class="section wrap">
         <div class="section-head">
-          <h2>Each session, everything at once, and what needs you</h2>
+          <h2>Each agent, everything at once, and what needs you</h2>
           <p>
-            Ward reads what Claude Code already writes on your Mac. It lists your sessions with no setup, and shows
+            Ward reads what Claude Code already writes on your Mac. It lists your agents with no setup, and shows
             more once you connect its hooks.
           </p>
         </div>
@@ -108,28 +108,28 @@
         <ul class="grid">
           <li>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
-            <h3>Where each session stands</h3>
+            <h3>Where each agent stands</h3>
             <p>Its state and current tool, its task list, subagents and recent activity, the files it changed, its cost and how full its context is.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
             <h3>The whole day</h3>
-            <p>Sessions by state, the time they waited on you, cost, lines changed, your plan’s limits and when each resets, scheduled tasks and background jobs.</p>
+            <p>Agents by state, the time they waited on you, cost, lines changed, your plan’s limits and when each resets, scheduled tasks and background jobs.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
             <h3>Each project in one panel</h3>
-            <p>Its sessions, its repo with the pull requests and CI checks that need you and the commits not pushed yet, and the services it left running.</p>
+            <p>Its agents, its repo with the pull requests and CI checks that need you and the commits not pushed yet, and the services it left running.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg>
             <h3>See what waits on you</h3>
-            <p>A session that waits turns orange where it is, plays a sound and its creature waves at the top of the window.</p>
+            <p>An agent that waits turns orange where it is, plays a sound and its creature waves at the top of the window.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             <h3>Act from the window</h3>
-            <p>Allow or deny a prompt, answer, reply, stop or open the session’s pane. Commit and push its work, or close it with the services it started.</p>
+            <p>Allow or deny a prompt, answer, reply, stop or open the agent’s pane. Commit and push its work, or close it with the services it started.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>
@@ -139,7 +139,7 @@
           <li>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg>
             <h3>Services on your ports</h3>
-            <p>Every dev server, with the session that started it. Servers left by ended sessions are marked, and Stop ends them.</p>
+            <p>Every dev server, with the agent that started it. Servers left by ended agents are marked, and Stop ends them.</p>
           </li>
           <li>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
@@ -153,16 +153,16 @@
       <section class="section wrap split">
         <div class="section-head">
           <h2>Works from the keyboard</h2>
-          <p>Move to the session that waits and answer it without the mouse. Press <kbd>?</kbd> in Ward for the full list.</p>
+          <p>Move to the agent that waits and answer it without the mouse. Press <kbd>?</kbd> in Ward for the full list.</p>
         </div>
         <dl class="keys">
-          <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Move between sessions</dd></div>
+          <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Move between agents</dd></div>
           <div><dt><kbd>a</kbd></dt><dd>Allow</dd></div>
           <div><dt><kbd>d</kbd></dt><dd>Deny</dd></div>
           <div><dt><kbd>r</kbd></dt><dd>Reply</dd></div>
-          <div><dt><kbd>j</kbd></dt><dd>Open the session’s pane</dd></div>
+          <div><dt><kbd>j</kbd></dt><dd>Open the agent’s pane</dd></div>
           <div><dt><kbd>.</kbd></dt><dd>Stop</dd></div>
-          <div><dt><kbd>n</kbd></dt><dd>Start a new session</dd></div>
+          <div><dt><kbd>n</kbd></dt><dd>Start a new agent</dd></div>
         </dl>
       </section>
 
@@ -177,7 +177,7 @@
               height="1800"
               loading="lazy"
               decoding="async"
-              alt="Ward in an 811 pixel window, shown as two panes: the top of the page and its continuation. Sessions that wait on a permission prompt are orange, with Yes and No buttons, and each session has a pixel creature whose pose shows its state."
+              alt="Ward in an 811 pixel window, shown as two panes: the top of the page and its continuation. Agents that wait on a permission prompt are orange, with Yes and No buttons, and each agent has a pixel creature whose pose shows its state."
             />
           </picture>
           <figcaption>Ward’s demo mode in an 811 px window, the top of the page and its continuation. Open it yourself at <span class="mono">/?demo</span>.</figcaption>
@@ -188,13 +188,13 @@
       <section class="section wrap">
         <div class="section-head">
           <h2>Not only for developers</h2>
-          <p>Anyone who runs more than one Claude Code session needs the same two things: to see where each one stands, and to see the one that stopped to ask.</p>
+          <p>Anyone who runs more than one Claude Code agent needs the same two things: to see where each one stands, and to see the one that stopped to ask.</p>
         </div>
         <div class="two">
           <div class="card">
             <h3>If you write code</h3>
             <ul class="ticks">
-              <li>Git state of every file a session edits</li>
+              <li>Git state of every file an agent edits</li>
               <li>Pull requests and CI checks that need you</li>
               <li>Dev servers on your ports, and who started them</li>
               <li>Permission modes, subagents and background tasks</li>
@@ -249,7 +249,7 @@ pnpm dev</code></pre>
         </div>
 
         <ol class="steps">
-          <li>Open <span class="mono">ward.localhost:29273</span>. Your sessions show with no other setup.</li>
+          <li>Open <span class="mono">ward.localhost:29273</span>. Your agents show with no other setup.</li>
           <li>
             Connect the hooks, status line and report tool to see prompts, cost and reports.
             <a href="https://github.com/diogopalhais/ward/blob/main/docs/setup.md">Connect Claude Code</a>

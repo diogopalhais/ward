@@ -249,8 +249,8 @@ export function demoSnapshot(): Snapshot {
           question: "Which job matters most when you glance at the app?",
           selected: 0,
           options: [
-            { label: "What needs me now", detail: "Waiting sessions first, highlighted in place" },
-            { label: "Status of every agent", detail: "One line per session, with its current action" },
+            { label: "What needs me now", detail: "Waiting agents first, highlighted in place" },
+            { label: "Status of every agent", detail: "One line per agent, with its current action" },
             { label: "Type something else" },
           ],
         },
@@ -258,8 +258,8 @@ export function demoSnapshot(): Snapshot {
           source: "plan",
           steps: [
             { id: "1", subject: "Interview and spec", status: "in_progress" },
-            { id: "2", subject: "Live session list", status: "pending" },
-            { id: "3", subject: "Session detail: timeline, subagents, skills, with a very long step name to test wrapping", status: "pending" },
+            { id: "2", subject: "Live agent list", status: "pending" },
+            { id: "3", subject: "Agent detail: timeline, subagents, skills, with a very long step name to test wrapping", status: "pending" },
           ],
         },
       }),

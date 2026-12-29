@@ -187,7 +187,7 @@ export function PhonePanel({ now }: { now: number }) {
               {!devices.some((d) => d.alerts) && <p className="mt-1 text-muted-foreground">For alerts, open Ward on your phone and tap Turn on alerts.</p>}
               <label className="mt-2 flex min-h-6 items-center gap-2 text-foreground">
                 <input type="checkbox" checked={state.details} disabled={busy} onChange={(e) => change({ action: "details", on: e.target.checked })} />
-                Show in alerts what the session asks
+                Show in alerts what the agent asks
               </label>
             </div>
           )}

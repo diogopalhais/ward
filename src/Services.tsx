@@ -26,7 +26,7 @@ export function Services({ items, now }: { items: Service[]; now: number }) {
   if (!items.length) {
     return (
       <p className="pl-1 text-[12px] text-subtle-foreground">
-        Nothing is listening on a port right now. Dev servers show here, with the session or terminal that started them.
+        Nothing is listening on a port right now. Dev servers show here, with the agent or terminal that started them.
       </p>
     );
   }
@@ -35,9 +35,9 @@ export function Services({ items, now }: { items: Service[]; now: number }) {
   return (
     <div className="pl-1">
       <div className="mb-2 flex min-w-0 items-center gap-2 font-mono text-[12px] text-subtle-foreground tabular-nums">
-        <p title={`${items.length} running${n ? `, ${n} of them outlived the session that started ${n === 1 ? "it" : "them"}` : ""}`} className="min-w-0 truncate">
+        <p title={`${items.length} running${n ? `, ${n} of them outlived the agent that started ${n === 1 ? "it" : "them"}` : ""}`} className="min-w-0 truncate">
           {items.length} running
-          {n > 0 && <span className="text-status-waiting-foreground"> · {n} outlived {n === 1 ? "its session" : "their sessions"}</span>}
+          {n > 0 && <span className="text-status-waiting-foreground"> · {n} outlived {n === 1 ? "its agent" : "their agents"}</span>}
         </p>
         <span className="flex-1" />
         {n > 0 && (
@@ -45,7 +45,7 @@ export function Services({ items, now }: { items: Service[]; now: number }) {
             ids={leftovers.map((s) => s.id)}
             label={n === 1 ? "Stop it" : `Stop those ${n}`}
             confirm={`Confirm: stop ${n}`}
-            title={`Stop the ${n === 1 ? "service" : `${n} services`} whose session has ended, with the processes ${n === 1 ? "it" : "they"} started:\n${leftovers.map((s) => `${s.name} ${s.ports.map((p) => `:${p}`).join(" ")}`).join("\n")}`}
+            title={`Stop the ${n === 1 ? "service" : `${n} services`} whose agent has ended, with the processes ${n === 1 ? "it" : "they"} started:\n${leftovers.map((s) => `${s.name} ${s.ports.map((p) => `:${p}`).join(" ")}`).join("\n")}`}
             onError={setError}
           />
         )}
@@ -186,7 +186,7 @@ function Who({ starter: st }: { starter: ServiceStarter }) {
   }
   if (st.kind === "unknown") return <p className="text-muted-foreground">Started by something Ward cannot tell</p>;
 
-  const name = st.title ?? (st.sessionId ? `session ${st.sessionId.slice(0, 8)}` : "a session");
+  const name = st.title ?? (st.sessionId ? `session ${st.sessionId.slice(0, 8)}` : "an agent");
   return (
     <p className="flex min-w-0 items-baseline gap-1.5 text-muted-foreground">
       <span title={st.agent} className="max-w-[45%] shrink-0 truncate">
@@ -198,7 +198,7 @@ function Who({ starter: st }: { starter: ServiceStarter }) {
           type="button"
           data-inline
           onClick={() => reveal(st.sessionKey!)}
-          title={`${name}${st.jobId ? `\nJob ${st.jobId}` : ""}\nShow this session's card`}
+          title={`${name}${st.jobId ? `\nJob ${st.jobId}` : ""}\nShow this agent's card`}
           className="inline-flex min-w-0 items-baseline gap-1.5 rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <Creature hash={st.sessionKey} size={14} className="self-center" />
@@ -211,10 +211,10 @@ function Who({ starter: st }: { starter: ServiceStarter }) {
       )}
       {!st.alive && (
         <span
-          title="The session that started it has ended, and the service still runs"
+          title="The agent that started it has ended, and the service still runs"
           className="shrink-0 text-status-waiting-foreground"
         >
-          session ended
+          agent ended
         </span>
       )}
     </p>
@@ -229,7 +229,7 @@ function How({ service: s }: { service: Service }) {
     const lost = s.starter.kind === "agent";
     return (
       <p
-        title={lost ? `${ran}\n\nThe call that started it is not in the session's transcript any more.` : ran}
+        title={lost ? `${ran}\n\nThe call that started it is not in the agent's transcript any more.` : ran}
         className="mt-0.5 truncate font-mono text-[12px] text-subtle-foreground"
       >
         {lost ? "call not found · " : "ran · "}
@@ -245,9 +245,9 @@ function How({ service: s }: { service: Service }) {
     .filter(Boolean)
     .join(", ");
   const why = call.background
-    ? "Started with run_in_background: Claude Code tracks it as a background task of the session."
+    ? "Started with run_in_background: Claude Code tracks it as a background task of the agent."
     : call.detached
-      ? "Started with nohup, setsid or a trailing &, so it keeps running after the session ends."
+      ? "Started with nohup, setsid or a trailing &, so it keeps running after the agent ends."
       : undefined;
   const title = [call.description, why, call.command].filter(Boolean).join("\n\n");
   return (

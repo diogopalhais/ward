@@ -84,7 +84,7 @@ export async function focus(terminal: Terminal) {
     await run("open", ["-a", "Rex"], { timeout: 5000 });
     return;
   }
-  throw new Error("This session does not run in iTerm or Rex.");
+  throw new Error("This agent does not run in iTerm or Rex.");
 }
 
 /** The process's parent pid, or 0 when it is gone. Cached: a live process keeps its parent. */

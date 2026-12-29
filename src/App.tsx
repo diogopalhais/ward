@@ -72,9 +72,9 @@ export function App() {
   // The short form fits beside the branch in a sidebar; the sentence shows when the header is wider.
   const [headline, short] =
     waiting > 0
-      ? [`${waiting} ${waiting === 1 ? "session needs" : "sessions need"} you`, `${waiting} ${waiting === 1 ? "needs" : "need"} you`]
+      ? [`${waiting} ${waiting === 1 ? "agent needs" : "agents need"} you`, `${waiting} ${waiting === 1 ? "needs" : "need"} you`]
       : working > 0
-        ? [`${working} ${working === 1 ? "session" : "sessions"} working`, `${working} working`]
+        ? [`${working} ${working === 1 ? "agent" : "agents"} working`, `${working} working`]
         : sessions.length > 0
           ? ["All quiet", "All quiet"]
           : ["", ""];
@@ -153,7 +153,7 @@ export function App() {
           <div className="px-2 py-16 text-center">
             <Ward size={48} mood="sleep" className="mx-auto mb-3" />
             <p className="font-medium">All quiet</p>
-            <p className="mt-1 text-subtle-foreground">No sessions run. They show here as soon as Claude Code starts in any terminal.</p>
+            <p className="mt-1 text-subtle-foreground">No agents run. They show here as soon as Claude Code starts in any terminal.</p>
           </div>
         )}
 
@@ -416,7 +416,7 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
                 label="Agents"
                 count={all.length}
                 warn={waiting > 0}
-                title={[`${all.length} ${all.length === 1 ? "session" : "sessions"}`, waiting > 0 && `${waiting} ${waiting === 1 ? "needs" : "need"} you`, working > 0 && `${working} working`].filter(Boolean).join(" · ")}
+                title={[`${all.length} ${all.length === 1 ? "agent" : "agents"}`, waiting > 0 && `${waiting} ${waiting === 1 ? "needs" : "need"} you`, working > 0 && `${working} working`].filter(Boolean).join(" · ")}
               />
               {tabs.includes("repo") && (
                 <Tab
@@ -435,7 +435,7 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
                   label="Services"
                   count={mine.length}
                   warn={leftover > 0}
-                  title={`${mine.length} listening on a port${leftover ? `, ${leftover} outlived ${leftover === 1 ? "its session" : "their sessions"}` : ""}`}
+                  title={`${mine.length} listening on a port${leftover ? `, ${leftover} outlived ${leftover === 1 ? "its agent" : "their agents"}` : ""}`}
                 />
               )}
             </TabList>
@@ -516,7 +516,7 @@ function QuietSessions(props: { open: boolean; onOpenChange: (open: boolean) => 
           ))}
         </span>
         <span className="min-w-0 truncate">
-          {n} quiet {n === 1 ? "session" : "sessions"}
+          {n} quiet {n === 1 ? "agent" : "agents"}
           <span className="text-subtle-foreground"> · finished, or idle over an hour</span>
         </span>
       </button>
@@ -556,7 +556,7 @@ function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
   const shown = waiting.slice(0, fits);
   const hidden = waiting.slice(fits);
   return (
-    <nav ref={ref} aria-label="Sessions waiting on you" className="relative flex h-6 min-w-0 flex-1 items-center gap-0.5">
+    <nav ref={ref} aria-label="Agents waiting on you" className="relative flex h-6 min-w-0 flex-1 items-center gap-0.5">
       {shown.map((s) => (
         <Hover key={s.key} card={<WaitingInfo session={s} now={now} />}>
           <button
@@ -594,7 +594,7 @@ function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
           <button
             type="button"
             onClick={() => PHONE && reveal(hidden[0]!.key)}
-            aria-label={`${hidden.length} more ${hidden.length === 1 ? "session waits" : "sessions wait"} on you`}
+            aria-label={`${hidden.length} more ${hidden.length === 1 ? "agent waits" : "agents wait"} on you`}
             className="h-6 shrink-0 rounded-md px-1.5 font-mono text-[12px] text-status-waiting-foreground tabular-nums transition-[background-color] hover:bg-status-waiting/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
           >
             +{hidden.length}
@@ -645,7 +645,7 @@ function canJump(s: Session) {
 
 function whyNoJump(s: Session) {
   if (s.state === "ended") return undefined;
-  if (s.kind === "bg") return "Background session: it has no terminal pane";
+  if (s.kind === "bg") return "Background agent: it has no terminal pane";
   if (s.terminal === "other") return `Runs in ${s.terminalName ?? "another terminal"}: only iTerm and Rex panes can be opened`;
   return undefined;
 }
@@ -754,7 +754,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
           <p className={cn("min-w-0 flex-1 font-medium", PHONE ? "line-clamp-2 break-words" : "truncate")}>{s.title}</p>
           {!open && children.length > 0 && (
             <span
-              title={`${children.length} ${children.length === 1 ? "session" : "sessions"} started here: ${children.map((c) => c.title).join(", ")}`}
+              title={`${children.length} ${children.length === 1 ? "agent" : "agents"} started here: ${children.map((c) => c.title).join(", ")}`}
               className="flex shrink-0 gap-0.5"
             >
               {children.slice(0, 3).map((c) => (
@@ -850,7 +850,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
 
             {children.length > 0 && (
               <ul
-                aria-label={`Sessions started by ${s.title}`}
+                aria-label={`Agents started by ${s.title}`}
                 className="pointer-events-auto relative mt-2 ml-1 flex flex-col gap-1 border-l-2 border-border pl-2"
               >
                 {children.map((c) => (

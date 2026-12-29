@@ -17,8 +17,8 @@ export function SearchButton({ open, onToggle }: { open: boolean; onToggle: () =
       id="search-button"
       aria-expanded={open}
       aria-controls="search"
-      aria-label="Find a session"
-      title="Find a session (/)"
+      aria-label="Find an agent"
+      title="Find an agent (/)"
       onClick={onToggle}
       className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-expanded:bg-foreground/5 aria-expanded:text-foreground"
     >
@@ -44,7 +44,7 @@ export function SearchPanel({ sessions, onClose }: { sessions: Session[]; onClos
   }
 
   return (
-    <section id="search" aria-label="Find a session" className="px-4 pb-3 text-[12px]">
+    <section id="search" aria-label="Find an agent" className="px-4 pb-3 text-[12px]">
       <input
         ref={input}
         type="text"
@@ -52,7 +52,7 @@ export function SearchPanel({ sessions, onClose }: { sessions: Session[]; onClos
         aria-expanded={shown.length > 0}
         aria-controls="search-results"
         aria-activedescendant={shown[index] ? `find-${shown[index].key}` : undefined}
-        aria-label="Find a session"
+        aria-label="Find an agent"
         placeholder="Title, project, branch or what you asked"
         autoComplete="off"
         spellCheck={false}
@@ -74,7 +74,7 @@ export function SearchPanel({ sessions, onClose }: { sessions: Session[]; onClos
         }}
         className="h-8 w-full rounded-md border border-border bg-card px-2.5 text-[13px] text-foreground placeholder:text-subtle-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
       />
-      <ul id="search-results" role="listbox" aria-label="Sessions" className="mt-1.5">
+      <ul id="search-results" role="listbox" aria-label="Agents" className="mt-1.5">
         {shown.map((s, i) => (
           <li
             key={s.key}
@@ -93,7 +93,7 @@ export function SearchPanel({ sessions, onClose }: { sessions: Session[]; onClos
         ))}
       </ul>
       <p role="status" className={cn("px-2 text-muted-foreground", shown.length > 0 && found.length <= SHOW && "sr-only")}>
-        {!found.length ? "No session matches." : found.length > SHOW ? `${found.length - SHOW} more: type to narrow the list.` : `${found.length} found`}
+        {!found.length ? "No agent matches." : found.length > SHOW ? `${found.length - SHOW} more: type to narrow the list.` : `${found.length} found`}
       </p>
     </section>
   );

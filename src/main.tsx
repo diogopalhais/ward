@@ -16,7 +16,7 @@ for (const key of Object.keys(localStorage)) {
 }
 
 // For whoever opens the developer tools.
-console.info("Ward reads ~/.claude and nothing leaves this Mac. Every state, with sample sessions: /?demo");
+console.info("Ward reads ~/.claude and nothing leaves this Mac. Every state, with sample agents: /?demo");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

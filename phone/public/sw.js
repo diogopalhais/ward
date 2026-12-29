@@ -12,7 +12,7 @@ self.addEventListener("push", (event) => {
   }
   event.waitUntil(
     self.registration.showNotification(message.title || "Ward", {
-      body: message.body || "A session needs you",
+      body: message.body || "An agent needs you",
       tag: message.key, // a newer alert for the same session replaces the old one
       icon: "/icon-180.png",
       data: { key: message.key },

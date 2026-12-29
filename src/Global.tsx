@@ -55,7 +55,7 @@ export function GlobalArea({ snapshot, now, demo, searching, onSearch }: { snaps
           icon={CircleHelp}
           label="No rush"
           n={questions.length}
-          title="Questions that can wait: Claude asked them and continued. Your answer goes to the session when it is next idle."
+          title="Questions that can wait: Claude asked them and continued. Your answer goes to the agent when it is next idle."
           open={open === "norush"}
           onClick={() => toggle("norush")}
         />
@@ -63,7 +63,7 @@ export function GlobalArea({ snapshot, now, demo, searching, onSearch }: { snaps
           icon={CalendarCheck}
           label="Standup"
           n={standup.data?.projects.reduce((n, p) => n + p.shipped.length, 0) ?? 0}
-          title="The last two days: what shipped, what is open and what each session worked on. The number counts what shipped."
+          title="The last two days: what shipped, what is open and what each agent worked on. The number counts what shipped."
           open={open === "standup"}
           onClick={() => toggle("standup")}
         />
@@ -127,7 +127,7 @@ function TotalsLine({ snapshot, now, open, onToggle }: { snapshot: Snapshot; now
   const limit = (label: string, l?: { percent: number; resetsAt: number }) =>
     l && { text: `${label} ${Math.round(l.percent)}%`, warn: l.percent >= 80, title: `${label} limit: ${Math.round(l.percent)}% used, resets ${resetsAt(l.resetsAt, now)}` };
   const parts = [
-    { text: `${count(sessions.length)} ${sessions.length === 1 ? "session" : "sessions"}`, warn: false, title: "" },
+    { text: `${count(sessions.length)} ${sessions.length === 1 ? "agent" : "agents"}`, warn: false, title: "" },
     limit("5-hour", limits?.fiveHour),
     limit("Week", limits?.week),
     cost > 0 && { text: money(cost), warn: false, title: "Estimated by Claude Code at list price" },
@@ -189,15 +189,15 @@ function Totals({ snapshot, now }: { snapshot: Snapshot; now: number }) {
 
   return (
     <div className="grid grid-cols-2 gap-x-5 gap-y-4 min-[32rem]:grid-cols-3">
-      <Group title="Sessions">
+      <Group title="Agents">
         <Tile
           graphic={
             <Donut parts={byState.map((st) => ({ key: st.state, value: st.n, color: st.color }))}>
               <span className="relative text-[12px] font-medium text-foreground tabular-nums">{sessions.length}</span>
             </Donut>
           }
-          label={`${count(sessions.length)} ${sessions.length === 1 ? "session" : "sessions"}`}
-          title={`The sessions shown, live and ended today: ${states.join(", ") || "none"}`}
+          label={`${count(sessions.length)} ${sessions.length === 1 ? "agent" : "agents"}`}
+          title={`The agents shown, live and ended today: ${states.join(", ") || "none"}`}
           wrap
           value={
             states.length ? (
@@ -218,7 +218,7 @@ function Totals({ snapshot, now }: { snapshot: Snapshot; now: number }) {
             </IconRing>
           }
           label="Waited on you"
-          title="Time sessions spent waiting on you today"
+          title="Time agents spent waiting on you today"
           value={waited > 0 ? duration(waited) : "–"}
         />
       </Group>
@@ -244,7 +244,7 @@ function Totals({ snapshot, now }: { snapshot: Snapshot; now: number }) {
             />
           }
           label="Lines"
-          title={`${count(added)} lines added and ${count(removed)} removed by these sessions, as git counts them`}
+          title={`${count(added)} lines added and ${count(removed)} removed by these agents, as git counts them`}
           value={
             added || removed ? (
               <>
@@ -351,7 +351,7 @@ function PartButton(props: {
 
 function Insights({ items }: { items: { report: Report; session: Session }[] }) {
   if (!items.length) {
-    return <Empty>Insights that sessions report with the Ward tool show here.</Empty>;
+    return <Empty>Insights that agents report with the Ward tool show here.</Empty>;
   }
   return (
     <ul className="flex flex-col gap-2 pl-1">
@@ -371,7 +371,7 @@ function Insights({ items }: { items: { report: Report; session: Session }[] }) 
 
 function Scheduled({ items, now }: { items: { cron: Cron; session: Session }[]; now: number }) {
   if (!items.length) {
-    return <Empty>Loops and scheduled prompts in open sessions show here. They update when a session finishes a turn.</Empty>;
+    return <Empty>Loops and scheduled prompts of open agents show here. They update when an agent finishes a turn.</Empty>;
   }
   return (
     <ul className="flex flex-col gap-2 pl-1">

@@ -149,7 +149,7 @@ export function parseSession(id: string, text: string): Found | undefined {
   if (!cwd || !at || !(prompt || recap)) return undefined;
   return {
     id, cwd, at,
-    title: title ?? prompt?.split("\n")[0]!.slice(0, 120) ?? "Session",
+    title: title ?? prompt?.split("\n")[0]!.slice(0, 120) ?? "Agent",
     text: recap?.replace(/\s*\([^()]*\/config\)\s*$/, "").trim() || firstSentence(reply),
     later: reports.list().filter((x) => x.kind === "follow_up").map((x) => ({ title: x.title, at: x.time })),
   };

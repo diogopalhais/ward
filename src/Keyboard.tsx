@@ -16,9 +16,9 @@ export function note(text: string) {
 }
 
 export const SHORTCUTS: [string, string][] = [
-  ["/", "Find a session"],
-  ["↑ ↓", "Move between sessions"],
-  ["Return", "Fold or unfold the session"],
+  ["/", "Find an agent"],
+  ["↑ ↓", "Move between agents"],
+  ["Return", "Fold or unfold the agent"],
   ["a", "Allow the prompt (plain Yes), or Ok a suggested next step"],
   ["d", "Deny the prompt (No)"],
   ["u", "Undo your answer before it is sent"],
@@ -26,8 +26,8 @@ export const SHORTCUTS: [string, string][] = [
   ["s", "Take the next step: start the plan, commit, push, create the PR… (merge: press twice)"],
   ["r", "Reply"],
   ["l", "Run the project locally, or open it when it runs"],
-  ["j", "Open the session's terminal pane"],
-  ["n", "New session in the same project"],
+  ["j", "Open the agent's terminal pane"],
+  ["n", "New agent in the same project"],
   [".", "Stop the turn (press twice)"],
   ["?", "Show or hide these shortcuts"],
 ];
@@ -138,13 +138,13 @@ export function useShortcuts() {
         else say("No answer to undo: it was sent, or there was none");
         return;
       }
-      if (!card) return say("Pick a session first: press ↓");
+      if (!card) return say("Pick an agent first: press ↓");
       const options = buttons(card, "option");
 
       if (/^[1-9]$/.test(key)) {
         const option = options[Number(key) - 1];
         if (option) option.click();
-        else say(options.length ? `This prompt has ${options.length} options` : "No prompt open in this session");
+        else say(options.length ? `This prompt has ${options.length} options` : "This agent has no prompt open");
         return;
       }
       switch (key) {
@@ -161,20 +161,20 @@ export function useShortcuts() {
             if (ask) say("Press a again to confirm");
           }
           else if (card.dataset.ok === "true" && unfold(card)) say("Unfolded to show what Ok sends: press a again to send it");
-          else say("Nothing to allow in this session");
+          else say("Nothing to allow for this agent");
           return;
         }
         case "d": {
           const at = denyIndex(options.map((b) => b.dataset.label ?? ""));
           const deny = at === undefined ? undefined : options[at];
           if (deny) deny.click();
-          else say(options.length ? "This prompt has no No option: press the option's number" : "Nothing to deny in this session");
+          else say(options.length ? "This prompt has no No option: press the option's number" : "Nothing to deny for this agent");
           return;
         }
         case "s": {
           const steps = buttons(card, "next");
           const next = steps.find((b) => b.closest("[aria-label='Plan ready to start']")) ?? steps[0];
-          if (!next) return say("No next step in this session now");
+          if (!next) return say("No next step for this agent now");
           const armed = next.dataset.armed === "true";
           const label = next.textContent;
           next.click();
@@ -185,13 +185,13 @@ export function useShortcuts() {
           const reply = buttons(card, "reply")[0];
           if (reply) reply.click();
           else if (unfold(card)) requestAnimationFrame(() => requestAnimationFrame(() => buttons(card, "reply")[0]?.click()));
-          else say("You can reply when the session is idle");
+          else say("You can reply when the agent is idle");
           return;
         }
         case "j": {
           const jump = buttons(card, "jump")[0];
           if (jump) jump.click();
-          else say("This session has no iTerm or Rex pane to open");
+          else say("This agent has no iTerm or Rex pane to open");
           return;
         }
         case "l": {
@@ -207,7 +207,7 @@ export function useShortcuts() {
         }
         case ".": {
           const stop = buttons(card, "stop")[0];
-          if (!stop) return say("Only a working session can be stopped");
+          if (!stop) return say("Only a working agent can be stopped");
           const armed = stop.dataset.armed === "true";
           stop.click();
           if (!armed) say("Press . again to stop");
@@ -254,7 +254,7 @@ export function ShortcutsHelp() {
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-[12px] text-subtle-foreground">Keys act on the session that has focus. Click a card's arrow or press ↓ to pick one.</p>
+      <p className="mt-2 text-[12px] text-subtle-foreground">Keys act on the agent that has focus. Click a card's arrow or press ↓ to pick one.</p>
     </section>
   );
 }

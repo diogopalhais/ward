@@ -211,7 +211,7 @@ export function CloseButton({ session: s, onError }: { session: Session; onError
     ahead > 0 && `${ahead} unpushed ${ahead === 1 ? "commit" : "commits"}`,
   ].filter(Boolean);
   const title = [
-    "Close this session: run /exit, which also stops its background tasks. The tab stays open at its shell, and claude --resume opens the conversation again.",
+    "Close this agent: run /exit, which also stops its background tasks. The tab stays open at its shell, and claude --resume opens the conversation again.",
     stops.length > 0 && `Stops the ${stops.length === 1 ? "service" : "services"} it started: ${stops.join(", ")}.`,
     stays.length > 0 && `Stays as it is: ${stays.join("; ")}.`,
   ]
@@ -245,7 +245,7 @@ export function NotNowButton({ session: s, className, onError }: { session: Sess
         const error = await act(s.key, { action: "notNow", seen: turnId(s) });
         if (error) onError(error);
       }}
-      title="Set this question aside. The session no longer counts as one that needs you, until Claude's next reply."
+      title="Set this question aside. The agent no longer counts as one that needs you, until Claude's next reply."
       className={cn("pointer-events-auto relative inline-flex h-6 shrink-0 items-center rounded-md border border-border px-1.5 text-[12px] text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring", className)}
     >
       Not now
@@ -318,7 +318,7 @@ export function ReplyButton({ full, onClick }: { full?: boolean; onClick: () => 
       type="button"
       onClick={onClick}
       data-shortcut="reply"
-      title="Write a reply to this session (r)"
+      title="Write a reply to this agent (r)"
       className="pointer-events-auto relative inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[12px] border-border text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
     >
       <MessageSquare size={11} strokeWidth={2} aria-hidden />
