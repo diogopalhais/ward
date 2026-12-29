@@ -1,6 +1,6 @@
 import { CornerDownLeft, LogOut, MessageSquare, Shrink, Square } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { promptId, turnId } from "../core/outbox.ts";
+import { isFreeText, promptId, turnId } from "../core/outbox.ts";
 import { toSync } from "../core/sync.ts";
 import type { Outgoing, Session } from "../core/types.ts";
 import { cn } from "@/lib/utils";
@@ -19,8 +19,6 @@ export async function act(key: string, body: object): Promise<string | undefined
   if (res?.ok) return undefined;
   return (res && (await res.text())) || "Could not reach the Ward server.";
 }
-
-const FREE_TEXT = /^(type something|chat about this|other\b)/i;
 
 /** The choices of the prompt on the session's screen, as buttons. A click picks that option in the terminal. */
 export function MenuChoices({ session: s, onError, onJump }: { session: Session; onError: (m: string) => void; onJump: () => void }) {
@@ -43,7 +41,7 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
   return (
     <ol aria-label={menu.question ?? "Choices"} className="pointer-events-auto relative mt-2 flex flex-col gap-1">
       {menu.options.map((o, i) => {
-        const free = FREE_TEXT.test(o.label);
+        const free = isFreeText(o.label);
         return (
           <li key={`${i}-${o.label}`}>
             <button

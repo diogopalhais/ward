@@ -13,6 +13,7 @@ import { hasRepoTab, ProjectRepo } from "./Repo.tsx";
 import { ChecksIcon, prStats } from "./Prs.tsx";
 import { useStored } from "./useStored.ts";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/tabs/tabs";
+import { PhoneButton, PhonePanel } from "./Phone.tsx";
 import { CloseButton, CompactButton, MenuChoices, OutgoingAnswer, ReplyBox, ReplyButton, StopButton, Suggestion } from "./Actions.tsx";
 import { ActivityPanel, RunningAgents } from "./Activity.tsx";
 import { Progress, useOpen } from "./Progress.tsx";
@@ -41,6 +42,7 @@ export function App() {
   const keys = useShortcuts();
   useOutsideLinks();
   const [starting, setStarting] = useState(false);
+  const [phone, setPhone] = useState(false);
   const dev = useInstance(demo);
   const working = count("working");
   const mood: WardMood = waiting > 0 ? "alert" : working === 0 ? "sleep" : "watch";
@@ -68,11 +70,12 @@ export function App() {
       <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
       {/* Three columns: the branch and the status on one line on the left, the brand in the
           centre, the buttons on the right. The side columns share the rest of the width
-          equally, so the brand stays centred. */}
-      <div className="@container grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 px-4 py-2.5">
+          equally, so the brand stays centred. A narrow window gives the buttons the width
+          they need, and leaves out the wordmark. */}
+      <div className="@container grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[34rem]:grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 px-4 py-2.5">
         <h1 className="col-start-2 row-start-1 -my-1 flex items-center gap-2 font-brand text-[20px] leading-none font-semibold text-muted-foreground">
           <Ward size={32} mood={mood} />
-          Ward
+          <span className="max-[34rem]:sr-only">Ward</span>
         </h1>
         <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2">
           {dev?.dev && <DevMarker branch={dev.branch} />}
@@ -92,14 +95,16 @@ export function App() {
           </p>
           <NeedsYou sessions={sessions} now={now} />
         </div>
-        <div className="col-start-3 row-start-1 flex items-center justify-self-end gap-3">
+        <div className="col-start-3 row-start-1 flex items-center justify-self-end gap-3 max-[34rem]:gap-2">
           {dev && !dev.dev && <DevButton />}
           <NewSessionHeaderButton open={starting} onToggle={() => setStarting(!starting)} />
+          <PhoneButton open={phone} onToggle={() => setPhone(!phone)} />
           <ShortcutsButton open={keys.help} onToggle={() => keys.setHelp(!keys.help)} />
           {snapshot && <SoundToggle on={snapshot.sound} />}
         </div>
       </div>
       {starting && <NewSessionPanel now={now} onDone={() => setStarting(false)} />}
+      {phone && <PhonePanel now={now} />}
       {keys.help && <ShortcutsHelp />}
       </header>
 

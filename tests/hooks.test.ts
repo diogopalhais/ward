@@ -115,3 +115,12 @@ test("cost and limits survive a restart; prompts, ended sessions and limits that
   await writeFile(path, "{ broken");
   await new HookStore(path).load();
 });
+
+test("a prompt closed with No, which sends no event, ends when the session becomes idle", () => {
+  const store = new HookStore();
+  store.event({ session_id: "n", hook_event_name: "PermissionRequest", tool_name: "Bash", tool_input: { command: "ls" } }, 1000);
+  store.idle("n", 900);
+  assert.equal(store.get("n")?.waiting?.text, "ls", "idle from before the prompt says nothing about it");
+  store.idle("n", 1100);
+  assert.equal(store.get("n")?.waiting, undefined);
+});

@@ -81,6 +81,15 @@ export class HookStore {
     return this.sessions.get(sessionId);
   }
 
+  /**
+   * The registry says the session became idle at `at`. A prompt from before then
+   * is closed: answering "No" ends the turn, and Claude Code sends no event for it.
+   */
+  idle(sessionId: string, at: number) {
+    const info = this.sessions.get(sessionId);
+    if (info?.waiting && info.waiting.since < at) info.waiting = undefined;
+  }
+
   private of(sessionId: string) {
     let info = this.sessions.get(sessionId);
     if (!info) this.sessions.set(sessionId, (info = {}));
