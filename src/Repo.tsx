@@ -10,6 +10,7 @@ import type { LocalRepo, Project, PullRequests, Session } from "../core/types.ts
 import { cn } from "@/lib/utils";
 import { act } from "./Actions.tsx";
 import { RepoPanel } from "./Prs.tsx";
+import { PHONE } from "./phone/on.ts";
 
 /** Whether the project has a Repo tab: a repo on GitHub, or a folder Ward can help put there. */
 export function hasRepoTab(project: Project) {
@@ -27,6 +28,7 @@ export function ProjectRepo({ project, prs, now, sessions }: { project: Project;
       </p>
     );
   }
+  if (PHONE) return <p className="px-2 text-[12px] text-muted-foreground">Not on GitHub. Ward on your Mac can help you publish it.</p>;
   return <PublishHelper project={project} local={local} sessions={sessions} />;
 }
 

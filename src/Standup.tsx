@@ -117,6 +117,7 @@ function ProjectStandup({ project: p, sessions, now }: { project: StandupProject
               {live ? (
                 <button
                   type="button"
+                  data-inline
                   onClick={() => reveal(live.key)}
                   title={`${x.title}\nShow this session's card`}
                   className="block max-w-full truncate rounded-sm text-left text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"

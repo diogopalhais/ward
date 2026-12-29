@@ -12,6 +12,7 @@ import { connect } from "./core/connect.ts";
 import { DATA_DIR } from "./core/data-dir.ts";
 import { Alerts } from "./core/phone/alerts.ts";
 import { Devices } from "./core/phone/devices.ts";
+import { PhoneBuild } from "./core/phone/build.ts";
 import { listen, phoneServer } from "./core/phone/server.ts";
 import { PhoneNode } from "./core/phone/node.ts";
 import { pickEditor } from "./core/editor.ts";
@@ -141,13 +142,38 @@ function ward(): Plugin {
       // The page for your phone, on a port of its own: see core/phone/server.ts.
       const devices = new Devices(join(DATA_DIR, IS_MAIN ? "phone.json" : "phone-dev.json"));
       const alerts = new Alerts(devices, (key) => watcher.snapshot().sessions.find((s) => s.key === key));
-      const phones = phoneServer({ devices, actions: watcher, dir: join(server.config.root, "phone") });
+      const build = new PhoneBuild(server.config.root);
+      server.watcher.on("all", (_event, path) => build.changed(path));
+      const phones = phoneServer({
+        devices,
+        pages: build.pages,
+        actions: {
+          snapshot: () => watcher.snapshot(),
+          subscribe: (listener) => watcher.subscribe(listener),
+          diff: (key, path) => watcher.diff(key, path),
+          standup: () => standup(),
+          refreshPrs: () => {
+            void watcher.github.refresh(true);
+            void watcher.branchPrs.refresh(true);
+          },
+          choose: (...a) => watcher.choose(...a),
+          answer: (...a) => watcher.answer(...a),
+          undo: (...a) => watcher.undo(...a),
+          sendNow: (...a) => watcher.sendNow(...a),
+          interrupt: (key) => watcher.interrupt(key),
+          answerQuestion: (...a) => watcher.answerQuestion(...a),
+          reopenQuestion: (...a) => watcher.reopenQuestion(...a),
+          dismissQuestion: (...a) => watcher.dismissQuestion(...a),
+        },
+      });
       const node = new PhoneNode(PHONE_PORT, join(DATA_DIR, IS_MAIN ? "tailscale" : "tailscale-dev"), IS_MAIN ? "ward" : "ward-dev");
       node.start();
       let closePhones = () => {};
       let closed = false;
       void devices.load().then(() => {
-        if (!closed) closePhones = listen(phones, PHONE_PORT);
+        if (closed) return;
+        closePhones = listen(phones, PHONE_PORT);
+        if (devices.list.length) void build.pages().catch(() => {}); // ready before you open it
       });
       server.httpServer?.once("close", () => {
         closed = true;

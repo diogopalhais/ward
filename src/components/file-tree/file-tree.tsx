@@ -63,7 +63,8 @@ function compact(node: Node): Node {
 
 interface Shared {
   strongLabel: string;
-  onOpen: (path: string) => void;
+  /** Without it, a file's name unfolds its detail. */
+  onOpen?: (path: string) => void;
   /** What unfolds under a file. `version` changes with its line counts. */
   detail: (path: string, version: string) => ReactNode;
 }
@@ -113,8 +114,8 @@ function FileRow({ file: f, onOpen, detail }: { file: TreeFile } & Pick<Shared, 
       <div className="flex min-w-0 items-center gap-1 rounded-sm pr-1 pl-[18px] transition-[background-color] hover:bg-foreground/5">
         <button
           type="button"
-          onClick={() => onOpen(path)}
-          title={`${path}\nClick to open`}
+          onClick={() => (onOpen ? onOpen(path) : f.lines && setOpen(!open))}
+          title={onOpen ? `${path}\nClick to open` : path}
           className="group flex h-6 min-w-0 flex-1 items-center gap-1.5 rounded-sm text-left text-[12px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
         >
           <File size={12} strokeWidth={1.75} aria-hidden className="shrink-0 text-subtle-foreground" />
@@ -146,7 +147,7 @@ function FileRow({ file: f, onOpen, detail }: { file: TreeFile } & Pick<Shared, 
             />
           </button>
         )}
-        {f.status && <span className="w-[11ch] shrink-0 text-right font-mono text-[11px] text-subtle-foreground">{f.status}</span>}
+        {f.status && <span className={cn(!onOpen && "hidden", "w-[11ch] shrink-0 text-right font-mono text-[11px] text-subtle-foreground")}>{f.status}</span>}
       </div>
       {open && f.lines && (
         <div data-file-detail className="pl-[18px]">

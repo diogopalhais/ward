@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { duration, fullTime } from "./format.ts";
 import { act } from "./Actions.tsx";
 import { reveal } from "./reveal.ts";
+import { PHONE } from "./phone/on.ts";
 
 const SHOW_PORTS = 2;
 const demo = new URLSearchParams(location.search).has("demo");
@@ -73,7 +74,7 @@ function ServiceRow({ service: s, now }: { service: Service; now: number }) {
           {s.name}
         </p>
         <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums">
-          {shown.map((port) => (
+          {shown.map((port) => PHONE ? <span key={port}>:{port}</span> : (
             <LinkBadge key={port} href={`http://localhost:${port}`} title={`Open http://localhost:${port}`}>
               :{port}
             </LinkBadge>
@@ -154,6 +155,7 @@ function StopButton(props: { ids: string[]; label: string; confirm: string; titl
     }
   }
 
+  if (PHONE) return null;
   return (
     <button
       type="button"
@@ -193,6 +195,7 @@ function Who({ starter: st }: { starter: ServiceStarter }) {
       {st.sessionKey ? (
         <button
           type="button"
+          data-inline
           onClick={() => reveal(st.sessionKey!)}
           title={`${name}${st.jobId ? `\nJob ${st.jobId}` : ""}\nShow this session's card`}
           className="inline-flex min-w-0 items-baseline gap-1.5 rounded-sm text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
@@ -294,7 +297,7 @@ export function SessionServices({ session: s, nested, onError }: { session: Sess
   const run = s.state === "ended" || nested ? undefined : s.run;
   const app = run ? runningApp(run, all) : [];
   const items = [...started, ...app.filter((v) => !started.some((o) => o.id === v.id))];
-  const canRun = run && !app.length;
+  const canRun = run && !app.length && !PHONE;
   if (!items.length && !canRun) return null;
   return (
     <ul aria-label="Running locally" className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
@@ -362,11 +365,11 @@ function ServiceChip({ service: s, shortcut }: { service: Service; shortcut: boo
   ]
     .filter(Boolean)
     .join("\n");
+  const Tag = PHONE ? "span" : "a"; // the address works on the Mac only
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noreferrer"
+    <Tag
+      href={PHONE ? undefined : url}
+      {...(!PHONE && { target: "_blank", rel: "noreferrer" })}
       title={title}
       data-shortcut={shortcut ? "run" : undefined}
       className="pointer-events-auto relative inline-flex h-6 max-w-full min-w-0 items-baseline gap-1.5 pt-[3px] rounded-md border border-border bg-background/60 px-1.5 text-[12px] text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:bg-foreground/10"
@@ -377,6 +380,6 @@ function ServiceChip({ service: s, shortcut }: { service: Service; shortcut: boo
         :{port}
         {others.length > 0 && <span className="text-subtle-foreground"> +{others.length}</span>}
       </span>
-    </a>
+    </Tag>
   );
 }

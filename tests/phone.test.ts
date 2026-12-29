@@ -7,13 +7,12 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { createBrotliDecompress } from "node:zlib";
 import { turnId } from "../core/outbox.ts";
 import { Alerts, ALERT_AFTER_MS, alertText, readSubscription } from "../core/phone/alerts.ts";
 import { CODE_MS, Devices } from "../core/phone/devices.ts";
 import { phoneServer } from "../core/phone/server.ts";
 import { readStatus, sandboxRules, servedAt } from "../core/phone/node.ts";
-import { phoneView } from "../core/phone/view.ts";
 import type { Session, Snapshot } from "../core/types.ts";
 
 const session = (over: Partial<Session> = {}) =>
@@ -54,16 +53,6 @@ test("a code stops after 10 minutes, and after 5 wrong tries", async () => {
   for (let i = 0; i < 4; i++) await assert.rejects(devices.pair("AAAA-AAAA", "x"), /not right/);
   await assert.rejects(devices.pair("AAAA-AAAA", "x"), /Too many/);
   await assert.rejects(devices.pair(code, "x"), /expired/);
-});
-
-test("the view: what waits first, no paths, and no option that needs the terminal", () => {
-  const view = phoneView(snap(session({ key: "i" }), session({ key: "e", state: "ended" }), waiting({ key: "w" })));
-  assert.deepEqual(view.sessions.map((s) => s.key), ["w", "i"]);
-  assert.deepEqual(view.sessions[0]!.menu!.options.map((o) => [o.index, o.label]), [[0, "Yes"], [2, "No"]]);
-  assert.equal(view.sessions[0]!.menu!.more, true);
-  assert.ok(!JSON.stringify(view).includes("secret-folder"));
-  const other = phoneView(snap(waiting({ terminal: "other" }), session({ key: "o", terminal: "other" })));
-  assert.deepEqual(other.sessions.map((s) => [s.menu, s.canReply]), [[undefined, false], [undefined, false]]);
 });
 
 test("alerts keep the question private unless you ask for it", () => {
@@ -144,8 +133,8 @@ let current = snap(waiting(), session({ key: "i" }));
 const record = (name: string) => (...args: unknown[]) => void calls.push([name, ...args]);
 const server = phoneServer({
   devices,
-  dir: fileURLToPath(new URL("../phone", import.meta.url)),
-  actions: { snapshot: () => current, subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), sendNow: async (...a) => record("sendNow")(...a), answerQuestion: record("answerQuestion"), reopenQuestion: record("reopenQuestion"), dismissQuestion: record("dismissQuestion") },
+  pages: async () => new Map([["/", { type: "text/html", body: Buffer.from("page") }]]),
+  actions: { snapshot: () => current, diff: async (...a) => (record("diff")(...a), [{ title: "d" }]), standup: async () => ({ projects: [] }), refreshPrs: record("refreshPrs"), subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), interrupt: async (...a) => record("interrupt")(...a), sendNow: async (...a) => record("sendNow")(...a), answerQuestion: record("answerQuestion"), reopenQuestion: record("reopenQuestion"), dismissQuestion: record("dismissQuestion") },
 });
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 after(() => {
@@ -179,29 +168,31 @@ const pair = async () => {
 test("without Tailscale's header, or without a paired phone, nothing is served or done", async () => {
   assert.equal((await ask("/", { headers: { "Tailscale-User-Login": "" } })).status, 403);
   assert.equal((await ask("/")).status, 200, "the page itself, to pair on");
-  for (const path of ["/me", "/stream", "/api/stream", "/api/act"]) assert.equal((await ask(path)).status, 401, path);
-  assert.equal((await ask("/act", { body: { key: "a", action: "choose", index: 0, seen: "x" } })).status, 401);
-  assert.equal((await ask("/act", { body: {}, headers: { Cookie: "__Host-ward=guess" } })).status, 401);
+  for (const path of ["/me", "/api/stream", "/api/act", "/api/standup", "/api/diff?key=a&path=x"]) assert.equal((await ask(path)).status, 401, path);
+  assert.equal((await ask("/api/act?key=a", { body: { action: "choose", index: 0, seen: "x" } })).status, 401);
+  assert.equal((await ask("/api/act?key=a", { body: {}, headers: { Cookie: "__Host-ward=guess" } })).status, 401);
   assert.deepEqual(calls, []);
 });
 
 test("a paired phone answers, replies and undoes; everything else is refused", async () => {
   const headers = await pair();
-  const send = async (body: object) => (await ask("/act", { body: { key: "a", seen: "x", ...body }, headers })).status;
+  const send = async ({ key = "a", ...body }: { key?: string; [more: string]: unknown }) => (await ask(`/api/act?key=${key}`, { body: { seen: "x", ...body }, headers })).status;
   calls.length = 0;
   assert.equal(await send({ action: "choose", index: 0 }), 200);
-  assert.equal(await send({ key: "i", action: "ok", seen: turnId(session()) }), 200);
-  assert.equal(await send({ key: "i", action: "reply", text: "Go on" }), 200);
+  assert.equal(await send({ key: "i", action: "answer", kind: "ok", text: "delete all", seen: turnId(session()) }), 200);
+  assert.equal(await send({ key: "i", action: "answer", kind: "reply", text: "Go on" }), 200);
   assert.equal(await send({ action: "undo", id: "1" }), 200);
   assert.equal(await send({ action: "sendNow", id: "1" }), 200);
   assert.equal(await send({ action: "answerQuestion", id: "q", text: "Yes" }), 200);
   assert.deepEqual(calls.pop(), ["answerQuestion", "a", "q", "Yes", false]);
   assert.deepEqual(calls.map((c) => c[0]), ["choose", "answer", "answer", "undo", "sendNow"]);
   assert.deepEqual(calls[1], ["answer", "i", "ok", "yes", turnId(session())]);
+  assert.equal(await send({ action: "stop" }), 200);
+  assert.deepEqual(calls.pop(), ["interrupt", "a"]);
   calls.length = 0;
   assert.equal(await send({ action: "choose", index: 1 }), 409, "an option to type in");
-  for (const action of ["stop", "close", "run", "compact", "startPlan", "openFile", "toString"]) assert.equal(await send({ action }), 400, action);
-  for (const path of ["/api/open?id=x", "/api/new-session", "/@fs/etc/passwd", "/../package.json", "/constructor"]) assert.notEqual((await ask(path, { headers })).status, 200, path);
+  for (const action of ["close", "run", "compact", "startPlan", "hidePlan", "openPlan", "openFile", "reply", "toString"]) assert.equal(await send({ action }), 400, action);
+  for (const path of ["/api/open?id=x", "/api/new-session", "/api/setup", "/api/phone", "/api/dev", "/api/service/stop", "/api/open-url", "/api/dismiss?key=a", "/@fs/etc/passwd", "/../package.json", "/constructor"]) assert.notEqual((await ask(path, { headers })).status, 200, path);
   assert.deepEqual(calls, []);
 });
 
@@ -209,8 +200,8 @@ test("another site cannot act for a paired phone", async () => {
   const headers = await pair();
   const body = { key: "a", action: "choose", index: 0, seen: "x" };
   calls.length = 0;
-  assert.equal((await ask("/act", { body, headers, type: "text/plain" })).status, 415);
-  assert.equal((await ask("/act", { body, headers: { ...headers, "Sec-Fetch-Site": "same-site" } })).status, 403);
+  assert.equal((await ask("/api/act?key=a", { body, headers, type: "text/plain" })).status, 415);
+  assert.equal((await ask("/api/act?key=a", { body, headers: { ...headers, "Sec-Fetch-Site": "same-site" } })).status, 403);
   assert.deepEqual(calls, []);
   const { cookie } = await ask("/pair", { body: { code: devices.newCode().text } });
   for (const part of ["HttpOnly", "Secure", "SameSite=Strict"]) assert.ok(cookie!.includes(part), part);
@@ -219,11 +210,34 @@ test("another site cannot act for a paired phone", async () => {
 test("removing a phone closes its open page at once", async () => {
   const headers = await pair();
   const id = devices.list.at(-1)!.id;
-  const { res, text } = await ask("/stream", { headers });
+  const { res, text } = await ask("/api/stream", { headers });
   assert.match(text, /^data: \{"now":5/);
   const closed = new Promise((r) => res.on("close", r));
   res.on("error", () => {});
   await devices.remove(id);
   await closed;
   assert.equal((await ask("/me", { headers })).status, 401);
+});
+
+test("the stream: compressed as one text, without the Mac's settings", async () => {
+  const headers = { ...(await pair()), "Accept-Encoding": "br" };
+  current = { ...current, sound: true, connection: { state: "secret" } } as never;
+  const text = await new Promise<string>((resolve, reject) => {
+    const req = http.get({ port: (server.address() as AddressInfo).port, host: "127.0.0.1", path: "/api/stream", headers: { "Tailscale-User-Login": "me", ...headers } }, (res) => {
+      assert.equal(res.headers["content-encoding"], "br");
+      res.pipe(createBrotliDecompress()).once("data", (c) => (resolve(String(c)), req.destroy())).on("error", () => {});
+    });
+    req.on("error", reject);
+  });
+  const seen = JSON.parse(text.slice("data: ".length));
+  assert.equal(seen.sessions[0].title, "Fix it");
+  assert.ok(!("sound" in seen) && !("connection" in seen));
+});
+
+test("a paired phone reads a session's diff and the standup", async () => {
+  const headers = await pair();
+  calls.length = 0;
+  assert.deepEqual(JSON.parse((await ask("/api/diff?key=a&path=%2Fx", { headers })).text), [{ title: "d" }]);
+  assert.deepEqual(calls, [["diff", "a", "/x"]]);
+  assert.equal((await ask("/api/standup", { headers })).status, 200);
 });

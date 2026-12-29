@@ -4,6 +4,7 @@ import { ChainOfThought, ChainOfThoughtContent, ChainOfThoughtHeader } from "@/c
 import { act } from "./Actions.tsx";
 import { Diff } from "./Diff.tsx";
 import { useOpen } from "./Progress.tsx";
+import { PHONE } from "./phone/on.ts";
 import { FileTree } from "@/components/file-tree/file-tree";
 
 /** One line for the fold's header: "25 edited · 23 uncommitted · +236 −39 · 2 commits not pushed". */
@@ -48,7 +49,7 @@ export function Changes({ session: s, onError }: { session: Session; onError: (m
           }))}
           strongLabel="uncommitted"
           detail={(path, version) => <Diff sessionKey={s.key} path={path} version={version} />}
-          onOpen={async (path) => {
+          onOpen={PHONE ? undefined : async (path) => {
             const error = await act(s.key, { action: "openFile", path });
             if (error) onError(error);
           }}

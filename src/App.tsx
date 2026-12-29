@@ -14,6 +14,9 @@ import { ChecksIcon, prStats } from "./Prs.tsx";
 import { useStored } from "./useStored.ts";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/tabs/tabs";
 import { PhoneButton, PhonePanel } from "./Phone.tsx";
+import { PhoneTabs, type PhoneTab } from "./phone/tabs.tsx";
+import { AlertsButton, AlertsPanel, useAlerts, useAlertTarget } from "./phone/alerts.tsx";
+import { PHONE } from "./phone/on.ts";
 import { CloseButton, CompactButton, MenuChoices, OutgoingAnswer, ReplyBox, ReplyButton, StopButton, Suggestion } from "./Actions.tsx";
 import { ActivityPanel, RunningAgents } from "./Activity.tsx";
 import { Progress, useOpen } from "./Progress.tsx";
@@ -43,7 +46,16 @@ export function App() {
   useOutsideLinks();
   const [starting, setStarting] = useState(false);
   const [phone, setPhone] = useState(false);
-  const dev = useInstance(demo);
+  const dev = useInstance(demo || PHONE);
+  const alerts = useAlerts();
+  const [tab, setTab] = useState<PhoneTab>("sessions"); // on a phone, the totals and panels have a tab of their own
+  useEffect(() => {
+    if (!PHONE) return;
+    const show = () => setTab("sessions"); // a card was asked for
+    addEventListener(REVEAL, show);
+    return () => removeEventListener(REVEAL, show);
+  }, []);
+  useAlertTarget(!!snapshot);
   const working = count("working");
   const mood: WardMood = waiting > 0 ? "alert" : working === 0 ? "sleep" : "watch";
   useEffect(() => setWardFavicon(mood), [mood]);
@@ -96,29 +108,36 @@ export function App() {
           <NeedsYou sessions={sessions} now={now} />
         </div>
         <div className="col-start-3 row-start-1 flex items-center justify-self-end gap-3 max-[34rem]:gap-2">
-          {dev && !dev.dev && <DevButton />}
-          <NewSessionHeaderButton open={starting} onToggle={() => setStarting(!starting)} />
-          <PhoneButton open={phone} onToggle={() => setPhone(!phone)} />
-          <ShortcutsButton open={keys.help} onToggle={() => keys.setHelp(!keys.help)} />
-          {snapshot && <SoundToggle on={snapshot.sound} />}
+          {PHONE ? (
+            <AlertsButton alerts={alerts} />
+          ) : (
+            <>
+              {dev && !dev.dev && <DevButton />}
+              <NewSessionHeaderButton open={starting} onToggle={() => setStarting(!starting)} />
+              <PhoneButton open={phone} onToggle={() => setPhone(!phone)} />
+              <ShortcutsButton open={keys.help} onToggle={() => keys.setHelp(!keys.help)} />
+              {snapshot && <SoundToggle on={snapshot.sound} />}
+            </>
+          )}
         </div>
       </div>
       {starting && <NewSessionPanel now={now} onDone={() => setStarting(false)} />}
       {phone && <PhonePanel now={now} />}
+      {PHONE && alerts.open && <AlertsPanel alerts={alerts} />}
       {keys.help && <ShortcutsHelp />}
       </header>
 
-      {snapshot && <ConnectNotice connection={snapshot.connection} demo={demo} />}
+      {snapshot && !PHONE && <ConnectNotice connection={snapshot.connection} demo={demo} />}
 
-      {snapshot && <GlobalArea snapshot={snapshot} now={now} demo={demo} />}
+      {snapshot && (!PHONE || tab === "overview") && <GlobalArea snapshot={snapshot} now={now} demo={demo} />}
 
       {connection === "lost" && (
         <p role="status" className="mx-4 mt-3 rounded-md bg-status-waiting-surface px-3 py-2 text-[12px] text-status-waiting-foreground">
-          Lost the connection to the Ward server. Retrying…
+          {PHONE ? "Lost the connection to your Mac. Trying again…" : "Lost the connection to the Ward server. Retrying…"}
         </p>
       )}
 
-      <main className="flex-1 px-2 pb-6">
+      <main hidden={PHONE && tab !== "sessions"} className="flex-1 px-2 pb-6">
         {snapshot && sessions.length === 0 && (
           <div className="px-2 py-16 text-center">
             <Ward size={48} mood="sleep" className="mx-auto mb-3" />
@@ -154,6 +173,7 @@ export function App() {
         </Family.Provider>
       </main>
       <ShortcutMessage message={keys.message} />
+      {PHONE && <PhoneTabs tab={tab} onTab={setTab} waiting={waiting} questions={sessions.reduce((n, s) => n + (s.questions ?? []).filter((q) => !q.queued).length, 0)} />}
     </div>
   );
 }
@@ -164,7 +184,7 @@ export function App() {
  */
 function useOutsideLinks() {
   useEffect(() => {
-    if (demo) return;
+    if (demo || PHONE) return;
     const onClick = (e: MouseEvent) => {
       const link = (e.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href^='http']");
       if (!link || link.origin === location.origin || e.defaultPrevented) return;
@@ -368,7 +388,7 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
             </span>
           )}
         </button>
-        <NewSessionButton cwd={project.key} name={project.name} />
+        {!PHONE && <NewSessionButton cwd={project.key} name={project.name} />}
       </h2>
       {open && (
         <Tabs id={bodyId} value={tab} onValueChange={(v) => setTab(v as ProjectTab)}>
@@ -509,8 +529,9 @@ function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
     return () => observer.disconnect();
   }, [any]);
   if (!any) return null;
-  // Each creature takes 24 px and 2 px of gap; "+N" takes 32 px.
-  const fits = waiting.length * 26 <= room ? waiting.length : Math.max(0, Math.floor((room - 32) / 26));
+  // Each creature takes 24 px (30 on a phone) and 2 px of gap; "+N" takes 32 px.
+  const each = PHONE ? 32 : 26;
+  const fits = waiting.length * each <= room ? waiting.length : Math.max(0, Math.floor((room - 32) / each));
   const shown = waiting.slice(0, fits);
   const hidden = waiting.slice(fits);
   return (
@@ -551,6 +572,7 @@ function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
         >
           <button
             type="button"
+            onClick={() => PHONE && reveal(hidden[0]!.key)}
             aria-label={`${hidden.length} more ${hidden.length === 1 ? "session waits" : "sessions wait"} on you`}
             className="h-6 shrink-0 rounded-md px-1.5 font-mono text-[11px] text-status-waiting-foreground tabular-nums transition-[background-color] hover:bg-status-waiting/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
           >
@@ -585,6 +607,7 @@ function WaitingInfo({ session: s, now }: { session: Session; now: number }) {
  * so the pointer can move into the card without it closing.
  */
 function Hover({ card, children }: { card: ReactNode; children: ReactNode }) {
+  if (PHONE) return children; // a tap shows the session's card
   return (
     <div className="group/hover shrink-0">
       {children}
@@ -669,7 +692,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
       )}
     >
       {s.state === "working" && <span aria-hidden className="card-sheen" />}
-      {jumpable && (
+      {jumpable && !PHONE && (
         <button
           type="button"
           onClick={jump}
@@ -700,7 +723,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
             />
           </button>
           <Creature hash={s.key} pose={poseOf(s.state)} size={nested ? 14 : 28} still={ended} className={cn(!nested && "-my-1", ended && "grayscale")} />
-          <p className="min-w-0 flex-1 truncate font-medium">{s.title}</p>
+          <p className={cn("min-w-0 flex-1 font-medium", PHONE ? "line-clamp-2 break-words" : "truncate")}>{s.title}</p>
           {!open && children.length > 0 && (
             <span
               title={`${children.length} ${children.length === 1 ? "session" : "sessions"} started here: ${children.map((c) => c.title).join(", ")}`}
@@ -712,7 +735,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
             </span>
           )}
           <ModeBadge mode={s.permissionMode} />
-          {ended ? (
+          {ended && !PHONE ? (
             <button
               type="button"
               aria-label={`Dismiss ${s.title}`}
@@ -738,8 +761,8 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
           />
           {summaryOf(s) ? <span className="flex-1" /> : <Detail session={s} />}
           {s.state === "working" && jumpable && <StopButton session={s} onError={fail} />}
-          {idle && contextHigh(s) && <CompactButton session={s} onError={fail} />}
-          {idle && !s.suggestion && !s.plan && !replying && (
+          {idle && !PHONE && contextHigh(s) && <CompactButton session={s} onError={fail} />}
+          {idle && !s.suggestion && (!s.plan || PHONE) && !replying && (
             <ReplyButton
               onClick={() => {
                 setReplying(true);
@@ -747,11 +770,12 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
               }}
             />
           )}
-          {idle && <CloseButton session={s} onError={fail} />}
+          {idle && !PHONE && <CloseButton session={s} onError={fail} />}
         </div>
 
         <Summary session={s} />
-        {!ended && <WorkFlow session={s} idle={idle} quiet={!!s.plan || !!s.suggestion} onError={fail} />}
+        {PHONE && s.state === "waiting" && !sending && <Asks session={s} />}
+        {!ended && <WorkFlow session={s} idle={idle && !PHONE} quiet={!!s.plan || !!s.suggestion} onError={fail} />}
         <SessionServices session={s} nested={nested} onError={fail} />
         {s.outgoing && (
           <OutgoingAnswer
@@ -771,7 +795,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
 
         {open && (
           <div id={bodyId}>
-            {s.waiting?.kind === "job" && (
+            {!PHONE && s.waiting?.kind === "job" && (
               <p
                 title={`${s.waiting.text}\n\nWard cannot answer background jobs: answer it where you run your background jobs in Claude Code.`}
                 className="mt-1 line-clamp-2 text-[12px] leading-[18px] text-foreground"
@@ -835,6 +859,30 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
 }
 
 /**
+ * On a phone: all of what a waiting session asks. The Mac shows one line and the
+ * rest in a tooltip, but a phone has no tooltip, and you must see what you allow.
+ */
+function Asks({ session: s }: { session: Session }) {
+  const text = s.waiting?.text;
+  const question = s.menu?.question;
+  return (
+    <div className="pointer-events-auto relative mt-1.5 flex flex-col gap-1.5 text-[12px] leading-[18px] text-foreground">
+      {text && (
+        <p
+          tabIndex={0}
+          aria-label="What it asks"
+          className={cn("max-h-56 overflow-y-auto break-words whitespace-pre-wrap", s.waiting?.kind === "permission" && "rounded-md border border-border bg-card px-2 py-1.5 font-mono text-[11px] leading-4")}
+        >
+          {text}
+        </p>
+      )}
+      {question && question !== text && <p className="break-words">{question}</p>}
+      {(!canJump(s) || !s.menu) && <p className="text-muted-foreground">Ward cannot answer this one from here. Answer it on your Mac.</p>}
+    </div>
+  );
+}
+
+/**
  * What a session that is not busy has to say, on its own line: Claude Code's
  * "while you were away" recap when it is newer than Claude's last reply, else
  * the reply's first sentence. Working and waiting sessions show their action instead.
@@ -851,7 +899,7 @@ function Summary({ session: s }: { session: Session }) {
   if (!summary) return null;
   const title = [s.lastPrompt && `You: ${s.lastPrompt}`, `${summary.recap ? "Recap" : "Claude"}: ${summary.text}`].filter(Boolean).join("\n\n");
   return (
-    <p title={title} className="mt-1 line-clamp-2 text-[12px] leading-[18px] text-foreground">
+    <p title={title} className={cn("mt-1 text-[12px] leading-[18px] text-foreground", PHONE ? "line-clamp-6 break-words" : "line-clamp-2")}>
       {summary.recap && (
         <span className="mr-1.5 font-mono text-[11px] text-subtle-foreground tabular-nums">recap {summary.at && time(summary.at)}</span>
       )}
@@ -882,7 +930,7 @@ function ModeBadge({ mode }: { mode?: string }) {
       )}
     >
       <Icon size={11} strokeWidth={2} aria-hidden />
-      {m.label}
+      <span className={cn(PHONE && "sr-only")}>{m.label}</span>
     </span>
   );
 }
@@ -907,6 +955,7 @@ function Detail({ session: s }: { session: Session }) {
     );
   }
   if (s.waiting) {
+    if (PHONE) return <p className="min-w-0 flex-1 font-mono text-[11px] text-status-waiting-foreground">{WAIT_LABEL[s.waiting.kind]}</p>; // Asks has the text
     return (
       <p title={s.waiting.text} className="min-w-0 flex-1 truncate text-[12px] text-foreground">
         <span className="mr-1.5 font-mono text-[11px] text-status-waiting-foreground">{WAIT_LABEL[s.waiting.kind]}</span>

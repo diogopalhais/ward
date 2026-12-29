@@ -7,6 +7,7 @@ import { count, duration, money, time } from "./format.ts";
 import { usePrRefresh } from "./Prs.tsx";
 import { useStored } from "./useStored.ts";
 import { NoRush } from "./NoRush.tsx";
+import { PHONE } from "./phone/on.ts";
 import { Services } from "./Services.tsx";
 import { StandupPanel, useStandup } from "./Standup.tsx";
 import { Setup, Skills, useSetup } from "./Setup.tsx";
@@ -19,7 +20,7 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
   const [open, setOpen] = useStored<Part>("ward.global.open", "none", PARTS);
   const { sessions } = snapshot;
   usePrRefresh(demo);
-  const setup = useSetup(demo);
+  const setup = useSetup(demo || PHONE);
   const standup = useStandup(demo, open === "standup");
 
   const insights = sessions
@@ -63,7 +64,8 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
           open={open === "services"}
           onClick={() => toggle("services")}
         />
-        <PartButton
+        {/* These open files on the Mac. */}
+        {!PHONE && <><PartButton
           icon={SlidersHorizontal}
           label="Setup"
           n={setup?.groups.reduce((n, g) => n + g.files.length, 0) ?? 0}
@@ -78,7 +80,7 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
           title="Skills and commands, with 30 days of usage"
           open={open === "skills"}
           onClick={() => toggle("skills")}
-        />
+        /></>}
       </div>
       {/* Rows reach 6px past the text on each side for their hover background, so the
           panel pads 6px on each side to hold them, and never scrolls sideways: text that

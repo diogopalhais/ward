@@ -1,0 +1,50 @@
+/*
+ * The interface is made for a 320 px sidebar and a pointer. On a phone it is
+ * drawn a fifth larger, so a 390 px screen shows what a 325 px sidebar does,
+ * with text that reads at arm's length and controls 44 px tall. Lengths here
+ * are before that enlargement.
+ */
+.phone body {
+  scrollbar-gutter: auto;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+.phone #root {
+  zoom: 1.2;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.phone #root > .min-h-dvh {
+  min-height: calc(100dvh / 1.2);
+}
+.phone header {
+  padding-top: calc(env(safe-area-inset-top) / 1.2);
+}
+.phone button,
+.phone input,
+.phone textarea {
+  min-height: 37px;
+  min-width: 30px;
+  touch-action: manipulation;
+}
+/* iOS enlarges the page when you type in a field with smaller text than 16 px. */
+.phone input,
+.phone textarea {
+  font-size: 14px;
+  line-height: 20px;
+}
+.phone textarea {
+  padding-block: 8px;
+}
+/* A name in a line of text: the line keeps its height, and the area you can tap reaches past it. */
+.phone button[data-inline] {
+  min-height: 0;
+  padding-block: 10px;
+  margin-block: -10px;
+}
+/* The panels have the page to themselves here, so they do not scroll in a box of their own. */
+.phone #global-part {
+  max-height: none;
+}
+.phone-tabs {
+  padding-bottom: calc(env(safe-area-inset-bottom) / 1.2);
+}

@@ -54,7 +54,7 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 
 ### From your phone
 
-- **Answer away from your desk:** a page for your phone shows what waits on you first, with the same choices, Ok, reply and Undo. It cannot stop, close, run or merge anything.
+- **The same view, away from your desk:** your phone shows your sessions as the Mac does, with their progress, changes and diffs, checks and pull requests, and a second page for the totals, standup, insights and services. You can answer, reply, undo and stop a turn there. It cannot close, run or merge anything, or open files.
 - **Alerts:** your phone shows one when a session has waited 10 seconds. It says only which project needs you, unless you choose to show the question. See [Answer from your phone](#answer-from-your-phone).
 
 Ward has no server of its own and no account. It asks GitHub for repo data through `gh`, and Claude Haiku for the Ok summaries through `claude`. If you turn on phone alerts, they go, encrypted, through the push service of your phone's maker, such as Apple's.
@@ -101,6 +101,8 @@ If the address does not open on the phone, check that Tailscale is on there. The
 A code pairs one phone and lasts 10 minutes. The panel lists the paired phones, and **Remove** cuts one off at once. Your Mac must be awake, and the session must run in iTerm or Rex. An answer that you type into a prompt still needs the Mac.
 
 Ward's node runs in a macOS sandbox, so other devices can reach only the phone page through it, not the other servers on your Mac. Its name in your network is `ward`. Like every https address, that name appears in a public list of certificates.
+
+A paired phone gets what Ward shows on the Mac, except Setup and Skills: that includes file paths, diffs of changed files and costs. It goes from your Mac to your phone through Tailscale's encrypted connection.
 
 The page has a server of its own on port 29276 (`WARD_PHONE_PORT`), which accepts requests only through Tailscale and only from paired phones. Never share Ward's main port with other devices: it has no login.
 

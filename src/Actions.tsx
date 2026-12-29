@@ -5,6 +5,7 @@ import { toSync } from "../core/sync.ts";
 import type { Outgoing, Session } from "../core/types.ts";
 import { cn } from "@/lib/utils";
 import { useSessionServices } from "./Services.tsx";
+import { PHONE } from "./phone/on.ts";
 
 const demo = new URLSearchParams(location.search).has("demo");
 
@@ -42,6 +43,7 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
     <ol aria-label={menu.question ?? "Choices"} className="pointer-events-auto relative mt-2 flex flex-col gap-1">
       {menu.options.map((o, i) => {
         const free = isFreeText(o.label);
+        if (free && PHONE) return <li key={o.label} className="py-1 text-[12px] text-muted-foreground">To type an answer, use the terminal on your Mac.</li>;
         return (
           <li key={`${i}-${o.label}`}>
             <button
@@ -59,11 +61,11 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
             >
               <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{i + 1}</span>
               <span className="min-w-0">
-                <span className="block truncate text-foreground">
+                <span className={cn("block text-foreground", PHONE ? "break-words" : "truncate")}>
                   {free ? "Answer in the terminal" : o.label}
                   {sending === i && <span className="text-subtle-foreground"> · sending…</span>}
                 </span>
-                {o.detail && !free && <span className="block truncate text-muted-foreground">{o.detail}</span>}
+                {o.detail && !free && <span className={cn("block text-muted-foreground", PHONE ? "break-words" : "truncate")}>{o.detail}</span>}
               </span>
             </button>
           </li>
@@ -107,7 +109,7 @@ export function OutgoingAnswer({ session: s, outgoing: out, now, onEdit, onError
         {failed ? `Not sent. ${out.error}` : `Sending ${out.text} to ${s.title}. You can undo it.`}
       </p>
       <p aria-hidden title={out.text} className="flex min-w-0 gap-1.5 text-[12px] leading-[18px]">
-        <span className="min-w-0 truncate font-medium text-foreground">{out.text}</span>
+        <span className={cn("min-w-0 font-medium text-foreground", PHONE ? "line-clamp-4 break-words" : "truncate")}>{out.text}</span>
         {!failed && (
           <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">{out.state === "sending" ? "Sending…" : `Sending in ${seconds} s`}</span>
         )}
@@ -260,7 +262,7 @@ export function ReplyBox({ session: s, draft = "", onError, onClose }: { session
         value={text}
         disabled={sending}
         aria-label={`Reply to ${s.title}`}
-        placeholder="Reply… (Esc to close)"
+        placeholder={PHONE ? "Reply…" : "Reply… (Esc to close)"}
         onChange={(e) => {
           setText(e.target.value);
           const el = e.target;
@@ -268,7 +270,7 @@ export function ReplyBox({ session: s, draft = "", onError, onClose }: { session
           el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) void send(e);
+          if (!PHONE && e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) void send(e);
           if (e.key === "Escape") onClose();
         }}
         className="min-h-7 min-w-0 flex-1 resize-none rounded-md border border-border bg-card px-2 py-[5px] text-[12px] leading-4 text-foreground placeholder:text-subtle-foreground focus-visible:border-ring focus-visible:outline-none disabled:text-subtle-foreground"
@@ -357,6 +359,7 @@ export function Suggestion({
     <div className="pointer-events-auto relative mt-2 rounded-md border border-border bg-card px-2.5 py-2">
       <button
         type="button"
+        disabled={PHONE}
         onClick={onJump}
         title={`Claude asks: ${s.suggestion}\n\nClick to open in ${s.terminal} and read the full reply`}
         className="group block w-full rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -376,11 +379,11 @@ export function Suggestion({
                 ))}
               </ul>
             )}
-            <span className="mt-1.5 block truncate text-[11px] text-subtle-foreground">Claude asks: {s.suggestion}</span>
+            <span className={cn("mt-1.5 block text-[11px] text-subtle-foreground", PHONE ? "break-words" : "truncate")}>Claude asks: {s.suggestion}</span>
           </>
         ) : (
           <>
-            <span className="line-clamp-2 text-[12px] leading-[18px] text-foreground transition-[color] group-hover:text-primary">
+            <span className={cn("text-[12px] leading-[18px] text-foreground transition-[color] group-hover:text-primary", !PHONE && "line-clamp-2")}>
               {s.suggestion}
             </span>
             {s.proposal === "pending" && <span className="mt-1 block text-[11px] text-subtle-foreground">Summarising what this will do…</span>}
