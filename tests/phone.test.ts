@@ -1,7 +1,8 @@
 // Run: pnpm test. Checks who may use the phone page, what they may do and what they see.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, stat } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdtemp, writeFile, readFile, stat } from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -12,7 +13,7 @@ import { turnId } from "../core/outbox.ts";
 import { Alerts, ALERT_AFTER_MS, alertText, readSubscription } from "../core/phone/alerts.ts";
 import { CODE_MS, Devices } from "../core/phone/devices.ts";
 import { phoneServer } from "../core/phone/server.ts";
-import { readStatus, sandboxRules, servedAt } from "../core/phone/node.ts";
+import { PhoneNode, readStatus, sandboxRules, servedAt } from "../core/phone/node.ts";
 import type { Session, Snapshot } from "../core/types.ts";
 
 const session = (over: Partial<Session> = {}) =>
@@ -124,6 +125,13 @@ test("the node's sandbox reaches the phone page and no other port of this Mac", 
   assert.equal(await get(main.port), "");
   phone.close();
   main.close();
+});
+
+test("without a Tailscale service on this Mac, its command is not asked: it would wait 5 seconds", { skip: existsSync("/var/run/tailscaled.socket") || existsSync("/Applications/Tailscale.app") }, async () => {
+  const dir = await mkdtemp(join(tmpdir(), "ward-node-"));
+  await writeFile(join(dir, "tailscale"), `#!/bin/sh\ntouch "${dir}/asked"\n`, { mode: 0o755 });
+  assert.equal((await new PhoneNode(1, join(dir, "data"), "ward", [dir]).state()).step, "start");
+  assert.ok(!existsSync(join(dir, "asked")));
 });
 
 // The server itself, as a phone reaches it.

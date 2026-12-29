@@ -15,6 +15,8 @@ import { join } from "node:path";
 
 const APP = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 const DIRS = ["/opt/homebrew/bin", "/usr/local/bin"];
+/** Where the Mac's own tailscaled listens, when Homebrew or you run one. */
+const SYSTEM_SOCKET = "/var/run/tailscaled.socket";
 const SANDBOX = "/usr/bin/sandbox-exec";
 const WAIT_MS = 15 * 60_000; // how long the setup waits for you to sign in or allow https
 
@@ -242,7 +244,8 @@ export class PhoneNode {
   /** The node to use: Ward's own once it is set up, else the Mac's when it is connected. */
   private async cli(): Promise<Cli | undefined> {
     if (existsSync(this.marker) && this.program("tailscale")) return this.ownCli();
-    for (const bin of [APP, this.program("tailscale")]) {
+    // Without its service, the command waits 5 seconds for it when any other tailscaled runs, such as another Ward's.
+    for (const bin of [APP, existsSync(SYSTEM_SOCKET) ? this.program("tailscale") : undefined]) {
       if (!bin || !existsSync(bin)) continue;
       const cli = { bin, args: [], own: false };
       if ((await this.status(cli))?.state === "Running") return cli;
