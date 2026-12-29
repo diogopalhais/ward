@@ -1,5 +1,6 @@
 import { CalendarCheck, CalendarClock, ChevronRight, CircleHelp, DollarSign, Hourglass, Lightbulb, Puzzle, Server, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { totalLines } from "../core/lines.ts";
 import { type ShownState, shownState } from "../core/needs.ts";
 import type { Cron, Report, Session, Snapshot } from "../core/types.ts";
 import { Donut, Gauge, IconRing } from "@/components/gauge/gauge";
@@ -122,8 +123,7 @@ function Totals({ snapshot, now }: { snapshot: Snapshot; now: number }) {
   const { sessions, limits } = snapshot;
   const sum = (f: (s: Session) => number | undefined) => sessions.reduce((n, s) => n + (f(s) ?? 0), 0);
   const cost = sum((s) => s.cost);
-  const added = sum((s) => s.linesAdded);
-  const removed = sum((s) => s.linesRemoved);
+  const { added, removed } = totalLines(sessions);
   const waited = sum((s) => s.waits.reduce((n, w) => n + ((w.until ?? now) - w.since), 0));
 
   const byState = STATES.map((st) => ({
@@ -191,7 +191,7 @@ function Totals({ snapshot, now }: { snapshot: Snapshot; now: number }) {
             />
           }
           label="Lines"
-          title={`${count(added)} lines added and ${count(removed)} removed`}
+          title={`${count(added)} lines added and ${count(removed)} removed by these sessions, as git counts them`}
           value={
             added || removed ? (
               <>
