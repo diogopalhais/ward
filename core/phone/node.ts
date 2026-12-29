@@ -73,11 +73,28 @@ export function servedAt(json: string, port: number): Pick<NodeState, "url" | "p
     return {};
   }
   for (const [host, site] of Object.entries<any>(config?.Web ?? {})) {
+    if (!new RegExp(`:(443|${port})$`).test(host)) continue; // a service's address leads here too
     if (site?.Handlers?.["/"]?.Proxy === `http://127.0.0.1:${port}`) {
       return { url: `https://${host.replace(/:443$/, "")}/`, public: config.AllowFunnel?.[host] === true || undefined };
     }
   }
   return {};
+}
+
+/** The https ports, in `tailscale serve status --json`, that lead to this local port, and those that lead elsewhere. */
+export function servedPorts(json: string, port: number): { ours: number[]; others: number[] } {
+  const ours = new Set<number>();
+  const others = new Set<number>();
+  try {
+    const config = JSON.parse(json);
+    for (const p of Object.keys(config?.TCP ?? {})) others.add(Number(p));
+    for (const [host, site] of Object.entries<any>(config?.Web ?? {})) {
+      if (site?.Handlers?.["/"]?.Proxy === `http://127.0.0.1:${port}`) ours.add(Number(/:(\d+)$/.exec(host)?.[1] ?? 443));
+    }
+  } catch {
+    // nothing is served
+  }
+  return { ours: [...ours], others: [...others].filter((p) => !ours.has(p)) };
 }
 
 /** The sandbox: of this Mac's own ports, the node may connect to the phone page's only. */
@@ -221,12 +238,41 @@ export class PhoneNode {
     this.job = undefined;
   }
 
+  /** Gives a service's port an https address that leads to the phone's server, which decides who gets through. */
+  async publish(port: number): Promise<string> {
+    const cli = await this.cli();
+    const json = cli && (await run(cli.bin, [...cli.args, "serve", "status", "--json"])).stdout;
+    const page = json && servedAt(json, this.port).url;
+    if (!cli || !json || !page) throw new Error("The phone page is off on your Mac.");
+    const { ours, others } = servedPorts(json, this.port);
+    if (others.includes(port)) throw new Error(`Tailscale on your Mac already uses port ${port} for something else.`);
+    if (!ours.includes(port)) {
+      const { ok, out } = await run(cli.bin, [...cli.args, "serve", "--bg", `--https=${port}`, `http://127.0.0.1:${this.port}`], 10_000);
+      if (!ok) throw new Error(`Tailscale could not open port ${port}: ${lastLine(out) ?? "it gave no reason"}`);
+    }
+    return `https://${new URL(page).hostname}:${port}/`;
+  }
+
+  async unpublish(port: number) {
+    const cli = await this.cli();
+    if (cli) await run(cli.bin, [...cli.args, "serve", `--https=${port}`, "off"], 10_000);
+  }
+
+  /** The services' ports that have an address now. */
+  async published(): Promise<number[]> {
+    const cli = await this.cli();
+    if (!cli) return [];
+    const { ours } = servedPorts((await run(cli.bin, [...cli.args, "serve", "status", "--json"])).stdout, this.port);
+    return ours.filter((p) => p !== this.httpsPort(cli));
+  }
+
   /** Turns the phone page off. The sign-in stays, so turning it on again takes one click. */
   async off() {
     this.halt();
     this.error = undefined;
     const cli = await this.cli();
     if (!cli) return;
+    for (const port of await this.published()) await this.unpublish(port);
     const { ok, out } = await run(cli.bin, [...cli.args, "serve", `--https=${this.httpsPort(cli)}`, `http://127.0.0.1:${this.port}`, "off"], 10_000);
     if (cli.own) {
       await rm(this.marker, { force: true });

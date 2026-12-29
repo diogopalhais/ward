@@ -15,6 +15,7 @@ import { Devices } from "./core/phone/devices.ts";
 import { PhoneBuild } from "./core/phone/build.ts";
 import { listen, phoneServer } from "./core/phone/server.ts";
 import { PhoneNode } from "./core/phone/node.ts";
+import { Opener, openPorts } from "./core/phone/open.ts";
 import { pickEditor } from "./core/editor.ts";
 import { loadPorts } from "./core/ports.ts";
 import { githubAccounts } from "./core/repo.ts";
@@ -47,7 +48,8 @@ function readJson(req: IncomingMessage): Promise<unknown> {
 }
 
 /** From ports.env. Main: the Ward in use every day, which the Toolbelt, hooks and status line use. Dev: a branch in progress, from scripts/dev.sh. */
-const { main: MAIN_PORT, dev: DEV_PORT, phone, devPhone, door } = loadPorts();
+const PORTS = loadPorts();
+const { main: MAIN_PORT, dev: DEV_PORT, phone, devPhone, door } = PORTS;
 /** This server's port: the main one, unless scripts/dev.sh starts this as the dev server. */
 const PORT = Number(process.env.WARD_PORT) || MAIN_PORT;
 const IS_MAIN = PORT === MAIN_PORT;
@@ -144,8 +146,14 @@ function ward(): Plugin {
       const alerts = new Alerts(devices, (key) => watcher.snapshot().sessions.find((s) => s.key === key));
       const build = new PhoneBuild(server.config.root);
       server.watcher.on("all", (_event, path) => build.changed(path));
+      const node = new PhoneNode(PHONE_PORT, join(DATA_DIR, IS_MAIN ? "tailscale" : "tailscale-dev"), IS_MAIN ? "ward" : "ward-dev");
+      node.start();
+      const wardPorts = Object.values(PORTS);
+      const opener = new Opener(node, () => watcher.snapshot().services.flatMap((s) => openPorts(s, wardPorts)));
+      const tidy = setInterval(() => void opener.tidy().catch(() => {}), 60_000);
       const phones = phoneServer({
         devices,
+        services: { opener, pagePort: PHONE_PORT, ward: wardPorts },
         pages: build.pages,
         actions: {
           snapshot: () => watcher.snapshot(),
@@ -166,8 +174,6 @@ function ward(): Plugin {
           dismissQuestion: (...a) => watcher.dismissQuestion(...a),
         },
       });
-      const node = new PhoneNode(PHONE_PORT, join(DATA_DIR, IS_MAIN ? "tailscale" : "tailscale-dev"), IS_MAIN ? "ward" : "ward-dev");
-      node.start();
       let closePhones = () => {};
       let closed = false;
       void devices.load().then(() => {
@@ -179,6 +185,7 @@ function ward(): Plugin {
         closed = true;
         watcher.stop();
         alerts.stop();
+        clearInterval(tidy);
         node.close();
         closePhones();
       });

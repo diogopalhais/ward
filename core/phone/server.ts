@@ -12,6 +12,7 @@ import { isFreeText } from "../outbox.ts";
 import { readSubscription } from "./alerts.ts";
 import type { Pages } from "./build.ts";
 import type { Device, Devices } from "./devices.ts";
+import { type Opener, openPorts, servicePort } from "./open.ts";
 
 /** The part of the watcher a phone may use. */
 export interface PhoneActions {
@@ -86,10 +87,16 @@ async function act(actions: PhoneActions, key: string, body: any) {
   throw new Refused(400, "A phone cannot do that.");
 }
 
-export function phoneServer({ devices, actions, pages }: { devices: Devices; actions: PhoneActions; pages: () => Promise<Pages> }) {
+export function phoneServer({ devices, actions, pages, services }: {
+  devices: Devices;
+  actions: PhoneActions;
+  pages: () => Promise<Pages>;
+  services: { opener: Opener; pagePort: number; ward: number[] }; // ward: the ports of Ward's own servers
+}) {
   const streams = new Map<ServerResponse, string>(); // open connection → device id
   devices.onRemove = (id) => {
     for (const [res, device] of streams) if (device === id) res.destroy();
+    services.opener.forget(id);
   };
 
   const setKey = (res: ServerResponse, key: string) =>
@@ -116,8 +123,9 @@ export function phoneServer({ devices, actions, pages }: { devices: Devices; act
     const send = () => {
       // A phone that stopped reading gets the newest state once it reads again.
       if (!next || res.writableLength + (br?.writableLength ?? 0) > 1_000_000) return;
-      const { now, sound: _sound, connection: _connection, ...rest } = next; // the Mac's own settings stay there
+      const { now, sound: _sound, connection: _connection, ...all } = next; // the Mac's own settings stay there
       next = undefined;
+      const rest = { ...all, services: (all.services ?? []).map((s) => ({ ...s, phonePorts: openPorts(s, services.ward) })) };
       const shape = JSON.stringify(rest);
       if (shape === last) return;
       last = shape;
@@ -180,6 +188,11 @@ export function phoneServer({ devices, actions, pages }: { devices: Devices; act
       await act(actions, searchParams.get("key") ?? "", await readBody(req));
       return json(res, { ok: true });
     }
+    if (req.method === "POST" && pathname === "/api/open-service") {
+      const port = (await readBody(req))?.port;
+      if (!Number.isInteger(port)) throw new Refused(400, "Name the port.");
+      return json(res, { url: await services.opener.open(port, device.id) });
+    }
     if (req.method === "POST" && pathname === "/alerts") {
       const body = await readBody(req);
       await devices.setPush(device.id, body?.subscription ? readSubscription(body.subscription) : undefined);
@@ -189,6 +202,8 @@ export function phoneServer({ devices, actions, pages }: { devices: Devices; act
   }
 
   const server = http.createServer((req, res) => {
+    const port = servicePort(req.headers.host, services.pagePort);
+    if (port && req.headers["tailscale-user-login"]) return services.opener.handle(req, res, port);
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -199,6 +214,11 @@ export function phoneServer({ devices, actions, pages }: { devices: Devices; act
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
       res.end(error.message);
     });
+  });
+  server.on("upgrade", (req, socket, head) => {
+    const port = servicePort(req.headers.host, services.pagePort);
+    if (port && req.headers["tailscale-user-login"]) services.opener.upgrade(req, socket, head, port);
+    else socket.destroy();
   });
   server.requestTimeout = 30_000;
   return server;

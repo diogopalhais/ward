@@ -13,6 +13,7 @@ import { duration, fullTime } from "./format.ts";
 import { act } from "./Actions.tsx";
 import { reveal } from "./reveal.ts";
 import { PHONE } from "./phone/on.ts";
+import { OpenPort } from "./phone/OpenPort.tsx";
 
 const SHOW_PORTS = 2;
 const demo = new URLSearchParams(location.search).has("demo");
@@ -74,7 +75,7 @@ function ServiceRow({ service: s, now }: { service: Service; now: number }) {
           {s.name}
         </p>
         <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums">
-          {shown.map((port) => PHONE ? <span key={port}>:{port}</span> : (
+          {shown.map((port) => PHONE ? <OpenPort key={port} service={s} port={port} /> : (
             <LinkBadge key={port} href={`http://localhost:${port}`} title={`Open http://localhost:${port}`}>
               :{port}
             </LinkBadge>
@@ -365,11 +366,12 @@ function ServiceChip({ service: s, shortcut }: { service: Service; shortcut: boo
   ]
     .filter(Boolean)
     .join("\n");
-  const Tag = PHONE ? "span" : "a"; // the address works on the Mac only
+  if (PHONE) return <OpenPort service={s} port={port!} label={s.name} />;
   return (
-    <Tag
-      href={PHONE ? undefined : url}
-      {...(!PHONE && { target: "_blank", rel: "noreferrer" })}
+    <a
+      href={url}
+      target="_blank"
+      rel="noreferrer"
       title={title}
       data-shortcut={shortcut ? "run" : undefined}
       className="pointer-events-auto relative inline-flex h-6 max-w-full min-w-0 items-baseline gap-1.5 pt-[3px] rounded-md border border-border bg-background/60 px-1.5 text-[12px] text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring active:bg-foreground/10"
@@ -380,6 +382,6 @@ function ServiceChip({ service: s, shortcut }: { service: Service; shortcut: boo
         :{port}
         {others.length > 0 && <span className="text-subtle-foreground"> +{others.length}</span>}
       </span>
-    </Tag>
+    </a>
   );
 }
