@@ -97,8 +97,8 @@ export function AlertsPanel({ alerts: a }: { alerts: Alerts }) {
             ? "For alerts, tap Share, then Add to Home Screen, and open Ward from there."
             : "This browser cannot show alerts."
           : a.on
-            ? "This phone gets an alert when a session has waited 10 seconds."
-            : "Get an alert on this phone when a session waits on you."}
+            ? "This phone gets an alert when an agent has waited 10 seconds."
+            : "Get an alert on this phone when an agent needs you."}
       </p>
       <div className="mt-2 flex gap-2">
         {can && (

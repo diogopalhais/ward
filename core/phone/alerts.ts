@@ -22,11 +22,15 @@ export function readSubscription(body: any): PushSubscription {
   return { endpoint: url.href, keys: { p256dh, auth } };
 }
 
-/** What the alert says. Without details, it shows on a lock screen only that a project needs you. */
+const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+/** The first line of an alert: which agent it is about. */
+export const alertTitle = (s: Pick<Session, "title">, what: "needs you" | "finished") => `Agent “${cut(s.title, 80)}” ${what}`;
+
+/** What the alert says: the agent and its project. What it asks shows only with details, because a lock screen is not private. */
 export function alertText(s: Pick<Session, "key" | "projectName" | "title" | "waiting" | "asks">, details: boolean) {
-  if (!details) return { key: s.key, title: s.projectName, body: "A session needs you" };
-  const text = askedText(s) ?? "Needs you";
-  return { key: s.key, title: `${s.projectName}: ${s.title}`.slice(0, 120), body: text.length > 300 ? `${text.slice(0, 299)}…` : text };
+  const text = details ? askedText(s) : undefined;
+  return { key: s.key, title: alertTitle(s, "needs you"), body: cut(text ? `${s.projectName}: ${text}` : s.projectName, 300) };
 }
 
 export class Alerts {

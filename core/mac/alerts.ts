@@ -1,7 +1,7 @@
 // Decides when this Mac shows a notification: when a session needs you, and,
 // if you want it, when one finishes a longer turn.
 
-import { ALERT_AFTER_MS, alertText } from "../phone/alerts.ts";
+import { ALERT_AFTER_MS, alertText, alertTitle } from "../phone/alerts.ts";
 import { needsYou } from "../needs.ts";
 import { turnId } from "../outbox.ts";
 import type { NotifyOn, Session } from "../types.ts";
@@ -37,7 +37,7 @@ export class MacAlerts {
     this.later(session.key, () => {
       const now = this.find(session.key);
       if (!this.on.finished || now?.state !== "idle" || needsYou(now) || turnId(now) !== turn) return;
-      this.show(now, `${now.projectName}: ${now.title}`.slice(0, 120), now.outcome ? `Finished. ${now.outcome}`.slice(0, 300) : "Finished");
+      this.show(now, alertTitle(now, "finished"), `${now.projectName}${now.outcome ? `: ${now.outcome}` : ""}`.slice(0, 300));
     });
   }
 

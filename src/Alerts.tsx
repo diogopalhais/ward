@@ -49,12 +49,12 @@ export function AlertsPanel({ sound, notify }: { sound: boolean; notify: NotifyO
   return (
     <section id="mac-alerts" aria-label="Alerts on this Mac" className="px-4 pb-3 text-[12px] leading-[18px]">
       <fieldset>
-        <legend className="mb-1 font-medium text-foreground">When a session needs you</legend>
+        <legend className="mb-1 font-medium text-foreground">When an agent needs you</legend>
         {row("sound", sound, "Play a sound")}
         {row("needsYou", notify.needsYou, "Show a notification, if you have not answered after 10 seconds")}
       </fieldset>
       <fieldset className="mt-2">
-        <legend className="mb-1 font-medium text-foreground">When a session finishes</legend>
+        <legend className="mb-1 font-medium text-foreground">When an agent finishes</legend>
         {row("finished", notify.finished, "Show a notification, if it worked for over a minute")}
       </fieldset>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">

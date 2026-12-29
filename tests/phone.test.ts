@@ -58,8 +58,8 @@ test("a code stops after 10 minutes, and after 5 wrong tries", async () => {
 });
 
 test("alerts keep the question private unless you ask for it", () => {
-  assert.deepEqual(alertText(waiting(), false), { key: "a", title: "site", body: "A session needs you" });
-  assert.deepEqual(alertText(waiting(), true), { key: "a", title: "site: Fix it", body: "rm -rf build" });
+  assert.deepEqual(alertText(waiting(), false), { key: "a", title: "Agent “Fix it” needs you", body: "site" });
+  assert.deepEqual(alertText(waiting(), true), { key: "a", title: "Agent “Fix it” needs you", body: "site: rm -rf build" });
 });
 
 test("an alert goes out only when the session still waits after 10 seconds", async (t) => {
@@ -69,7 +69,7 @@ test("an alert goes out only when the session still waits after 10 seconds", asy
   let now: Session | undefined = waiting();
   const alerts = new Alerts(devices, () => now);
   const sent: string[] = [];
-  alerts.send = async (m) => sent.push(m.title);
+  alerts.send = async (m) => sent.push(m.body);
   const wait = (then?: Session) => {
     now = waiting();
     alerts.waiting(now);
