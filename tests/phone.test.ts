@@ -84,6 +84,8 @@ test("an alert goes out only when the session still waits after 10 seconds", asy
   assert.deepEqual(sent, [], "answered in time");
   wait();
   assert.deepEqual(sent, ["site"]);
+  wait(session({ asks: "Push it?" }));
+  assert.deepEqual(sent, ["site", "site"], "a question at the end of a reply");
 });
 
 test("Ward sends alerts to known push services only", () => {
@@ -151,7 +153,7 @@ const server = phoneServer({
   devices,
   services: { opener, pagePort: 29276, ward: [29273] },
   pages: async () => new Map([["/", { type: "text/html", body: Buffer.from("page") }]]),
-  actions: { snapshot: () => current, diff: async (...a) => (record("diff")(...a), [{ title: "d" }]), standup: async () => ({ projects: [] }), refreshPrs: record("refreshPrs"), subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), interrupt: async (...a) => record("interrupt")(...a), sendNow: async (...a) => record("sendNow")(...a), answerQuestion: record("answerQuestion"), reopenQuestion: record("reopenQuestion"), dismissQuestion: record("dismissQuestion") },
+  actions: { snapshot: () => current, diff: async (...a) => (record("diff")(...a), [{ title: "d" }]), standup: async () => ({ projects: [] }), refreshPrs: record("refreshPrs"), subscribe: () => () => {}, choose: record("choose"), answer: record("answer"), undo: record("undo"), notNow: async (...a) => record("notNow")(...a), interrupt: async (...a) => record("interrupt")(...a), sendNow: async (...a) => record("sendNow")(...a), answerQuestion: record("answerQuestion"), reopenQuestion: record("reopenQuestion"), dismissQuestion: record("dismissQuestion") },
 });
 await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 after(() => {
@@ -206,6 +208,8 @@ test("a paired phone answers, replies and undoes; everything else is refused", a
   assert.deepEqual(calls.pop(), ["answerQuestion", "a", "q", "Yes", false]);
   assert.deepEqual(calls.map((c) => c[0]), ["choose", "answer", "answer", "undo", "sendNow"]);
   assert.deepEqual(calls[1], ["answer", "i", "ok", "yes", turnId(session())]);
+  assert.equal(await send({ action: "notNow" }), 200);
+  assert.deepEqual(calls.pop(), ["notNow", "a", "x"]);
   assert.equal(await send({ action: "stop" }), 200);
   assert.deepEqual(calls.pop(), ["interrupt", "a"]);
   calls.length = 0;

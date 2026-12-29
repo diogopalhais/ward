@@ -1,7 +1,7 @@
 // Run: pnpm test. Checks which closing questions count as a proposed next step.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { suggestion } from "../core/suggest.ts";
+import { closingQuestion, suggestion } from "../core/suggest.ts";
 
 test("a closing question that asks for approval is the suggestion, in Claude's words", () => {
   assert.equal(
@@ -45,4 +45,12 @@ test("a summary needs a title and steps, and keeps at most five", async () => {
   assert.deepEqual(toProposal({ structured_output: { title: " Build it ", steps } }), { title: "Build it", steps: ["a", "b", "c", "d", "e"] });
   assert.throws(() => toProposal({ is_error: true }));
   assert.throws(() => toProposal({ structured_output: { title: "x" } }));
+});
+
+test("a closing question asks for you, also when a yes does not answer it", () => {
+  assert.equal(closingQuestion("Both work.\n\nWhich colour do you prefer?"), "Which colour do you prefer?");
+  assert.equal(closingQuestion("Fixed.\n\nShould I push it? I can wait."), "Should I push it?");
+  assert.equal(closingQuestion("Why did it fail? The path was wrong."), undefined);
+  assert.equal(closingQuestion("Which one?\n\nI took the first, and the tests pass."), undefined);
+  assert.equal(closingQuestion(undefined), undefined);
 });

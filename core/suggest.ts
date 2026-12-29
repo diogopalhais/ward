@@ -45,6 +45,16 @@ export function suggestion(reply: string | undefined): string | undefined {
   return text.length > 400 ? `${text.slice(0, 399)}…` : text;
 }
 
+/** The question a reply ends with, also one that a yes does not answer ("Which colour do you prefer?"). */
+export function closingQuestion(reply: string | undefined): string | undefined {
+  const proposed = suggestion(reply);
+  if (proposed || !reply) return proposed;
+  const last = reply.split(/\n\s*\n/).map(plain).filter(Boolean).at(-1);
+  const question = last && sentencesOf(last).at(-1);
+  if (!question?.endsWith("?")) return undefined;
+  return question.length > 400 ? `${question.slice(0, 399)}…` : question;
+}
+
 /** The first sentence of the reply: what Claude did or found. Headings are skipped. */
 export function firstSentence(reply: string | undefined): string | undefined {
   if (!reply) return undefined;

@@ -185,5 +185,5 @@ export function Creature(props: { hash: string; pose?: CreaturePose; size?: numb
 
 /** The pose for a session's state. */
 export function poseOf(state: string): CreaturePose {
-  return state === "working" || state === "background" ? "working" : state === "waiting" ? "waiting" : "idle";
+  return state === "working" || state === "background" ? "working" : state === "waiting" || state === "asks" ? "waiting" : "idle";
 }

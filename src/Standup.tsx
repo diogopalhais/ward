@@ -5,6 +5,7 @@
 import { Check, Clock, Copy, GitPullRequest, HardDrive } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { localWork, standupText } from "../core/standup-text.ts";
+import { shownState } from "../core/needs.ts";
 import type { Session, Standup, StandupProject } from "../core/types.ts";
 import { Creature, poseOf } from "@/components/creature/creature";
 import { cn } from "@/lib/utils";
@@ -113,7 +114,7 @@ function ProjectStandup({ project: p, sessions, now }: { project: StandupProject
         {p.sessions.map((x) => {
           const live = sessions.find((s) => s.sessionId === x.id && s.state !== "ended");
           return (
-            <Item key={x.id} icon={live ? <Creature hash={live.key} pose={poseOf(live.state)} size={14} still /> : undefined} at={x.at} now={now}>
+            <Item key={x.id} icon={live ? <Creature hash={live.key} pose={poseOf(shownState(live))} size={14} still /> : undefined} at={x.at} now={now}>
               {live ? (
                 <button
                   type="button"

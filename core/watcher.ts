@@ -20,7 +20,8 @@ import { Outbox, promptId, turnId } from "./outbox.ts";
 import { answerMessage, QuestionStore } from "./questions.ts";
 import { readPlan } from "./plan.ts";
 import { hasPlan, readyPlan, saysStart, settlePlan, startPrompt } from "./plan-file.ts";
-import { firstSentence, suggestion } from "./suggest.ts";
+import { SetAside } from "./set-aside.ts";
+import { closingQuestion, firstSentence, suggestion } from "./suggest.ts";
 import { SUMMARIZER_DIR, Summarizer } from "./summarize.ts";
 import { fileChanges } from "./files.ts";
 import { runInTab } from "./launch.ts";
@@ -94,6 +95,7 @@ export class Watcher {
   private repoCheckedAt = new Map<string, number>(); // project key → when its git state was last read
   private projectOf = new Map<string, { key: string; name: string; repo?: string }>();
   private dismissed = new Set<string>();
+  private setAside = new SetAside(join(DATA_DIR, "set-aside.json"));
   /** Sessions closed from Ward: their cards go when they end, with no Dismiss. */
   private closing = new Set<string>();
   /** Folders whose project Ward has just started: folder → when. */
@@ -127,7 +129,7 @@ export class Watcher {
 
   start(intervalMs = 1000) {
     if (this.timer) return;
-    void Promise.all([this.hooks.load(), this.questions.load()]).then(() => this.tick());
+    void Promise.all([this.hooks.load(), this.questions.load(), this.setAside.load()]).then(() => this.tick());
     this.timer = setInterval(() => void this.tick(), intervalMs);
     this.github.start();
     this.usageTimer = setInterval(() => void this.usage.scan(), 5 * 60_000);
@@ -497,6 +499,15 @@ export class Watcher {
     this.emit(true);
   }
 
+  /** "Not now": the question stays on the card, but it no longer asks for you. `seen` is its turnId. */
+  async notNow(key: string, seen: string) {
+    const s = this.tracked.get(key)?.session;
+    if (!s || !s.asks || turnId(s) !== seen) throw new Error("The session continued. Look at it again.");
+    s.asks = undefined;
+    this.emit(true);
+    await this.setAside.add(seen);
+  }
+
   dismiss(key: string) {
     const t = this.tracked.get(key);
     if (t?.session.state !== "ended") return;
@@ -833,10 +844,15 @@ export class Watcher {
       if (s.waits.length > 20) s.waits.shift();
       if (!this.firstScan && s.state !== "waiting") this.onAlert?.(s);
     }
+    const asked = s.asks;
     s.suggestion = state === "idle" ? suggestion(r?.lastReply) : undefined;
     s.proposal = s.suggestion && r?.lastReply ? this.summarizer.get(r.lastReply) : undefined;
     s.outcome = state === "idle" ? firstSentence(r?.lastReply) : undefined;
     s.outcomeAt = r?.lastReplyAt;
+    // A reply older than your last message is one you answered already.
+    const answered = (r?.lastPromptAt ?? 0) > (r?.lastReplyAt ?? 0);
+    s.asks = state === "idle" && !answered && !this.setAside.has(s) ? closingQuestion(r?.lastReply) : undefined;
+    const asksNow = !!s.asks && !asked && !this.firstScan;
     s.recap = r?.recap;
     const others = [...this.tracked.values()].flatMap((o) =>
       o !== t && o.reader ? [{ cwd: o.session.cwd, edited: o.reader.edited, shell: o.reader.shell }] : [],
@@ -861,6 +877,7 @@ export class Watcher {
       if (state === "waiting" && s.waiting) s.stateSince = s.waiting.since;
       s.state = state;
     }
+    if (asksNow) this.onAlert?.(s);
   }
 
   /** A card for a background job with no live process. */

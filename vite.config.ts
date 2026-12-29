@@ -169,6 +169,7 @@ function ward(): Plugin {
           undo: (...a) => watcher.undo(...a),
           sendNow: (...a) => watcher.sendNow(...a),
           interrupt: (key) => watcher.interrupt(key),
+          notNow: (...a) => watcher.notNow(...a),
           answerQuestion: (...a) => watcher.answerQuestion(...a),
           reopenQuestion: (...a) => watcher.reopenQuestion(...a),
           dismissQuestion: (...a) => watcher.dismissQuestion(...a),
@@ -545,6 +546,7 @@ function ward(): Plugin {
             }
             if (body?.action === "reopenQuestion" && typeof body.id === "string") return watcher.reopenQuestion(key, body.id);
             if (body?.action === "dismissQuestion" && typeof body.id === "string") return watcher.dismissQuestion(key, body.id);
+            if (body?.action === "notNow" && typeof body.seen === "string") return watcher.notNow(key, body.seen);
             if (body?.action === "stop") return watcher.interrupt(key);
             if (body?.action === "compact") return watcher.compact(key);
             if (body?.action === "startPlan" && typeof body.updatedAt === "number") return watcher.startPlan(key, body.updatedAt);

@@ -7,6 +7,7 @@ import { LinkBadge } from "@/components/link-badge/link-badge";
 import { StatusBadge } from "@/components/status-badge/status-badge";
 import { ToolCallChip } from "@/components/tool-call-chip/tool-call-chip";
 import { cn } from "@/lib/utils";
+import { askedText, needsYou, shownState } from "../core/needs.ts";
 import { count, duration, fullTime, model, money, time, tokens } from "./format.ts";
 import { GlobalArea } from "./Global.tsx";
 import { hasRepoTab, ProjectRepo } from "./Repo.tsx";
@@ -17,7 +18,7 @@ import { PhoneButton, PhonePanel } from "./Phone.tsx";
 import { PhoneTabs, type PhoneTab } from "./phone/tabs.tsx";
 import { AlertsButton, AlertsPanel, useAlerts, useAlertTarget } from "./phone/alerts.tsx";
 import { PHONE } from "./phone/on.ts";
-import { CloseButton, CompactButton, MenuChoices, OutgoingAnswer, ReplyBox, ReplyButton, StopButton, Suggestion } from "./Actions.tsx";
+import { CloseButton, CompactButton, NotNowButton, MenuChoices, OutgoingAnswer, ReplyBox, ReplyButton, StopButton, Suggestion } from "./Actions.tsx";
 import { ActivityPanel, RunningAgents } from "./Activity.tsx";
 import { Progress, useOpen } from "./Progress.tsx";
 import { Reports } from "./Reports.tsx";
@@ -40,7 +41,7 @@ export function App() {
   const { snapshot, connection, now } = useSnapshot();
   const sessions = snapshot?.sessions ?? [];
   const count = (state: SessionState) => sessions.filter((s) => s.state === state).length;
-  const waiting = count("waiting");
+  const waiting = sessions.filter(needsYou).length;
   const { family, topLevel } = useFamily(sessions);
   const keys = useShortcuts();
   useOutsideLinks();
@@ -63,7 +64,7 @@ export function App() {
   // The short form fits beside the branch in a sidebar; the sentence shows when the header is wider.
   const [headline, short] =
     waiting > 0
-      ? [`${waiting} ${waiting === 1 ? "session waits" : "sessions wait"} on you`, `${waiting} waiting`]
+      ? [`${waiting} ${waiting === 1 ? "session needs" : "sessions need"} you`, `${waiting} ${waiting === 1 ? "needs" : "need"} you`]
       : working > 0
         ? [`${working} ${working === 1 ? "session" : "sessions"} working`, `${working} working`]
         : sessions.length > 0
@@ -306,14 +307,14 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
   const [stored, setTab] = useStored<ProjectTab>(`ward.project.tab.${project.key}`, "agents", PROJECT_TABS);
   const family = useContext(Family);
   const all = rows.flatMap((s) => withChildren(s, family));
-  const waiting = all.filter((s) => s.state === "waiting").length;
+  const waiting = all.filter(needsYou).length;
   const working = all.filter((s) => s.state === "working").length;
   const pr = prStats(project, prs);
   const prsNeedYou = pr.needYou.length;
   const mine = projectServices(project, all, services);
   const leftover = mine.filter((sv) => sv.stoppable && sv.starter.kind === "agent" && !sv.starter.alive).length;
   const bodyId = `p-body-${project.key}`;
-  const isQuiet = (s: Session) => s.state === "idle" && now - s.stateSince > QUIET_AFTER && withChildren(s, family).length === 1;
+  const isQuiet = (s: Session) => s.state === "idle" && !s.asks && now - s.stateSince > QUIET_AFTER && withChildren(s, family).length === 1;
   const active = rows.filter((s) => !isQuiet(s));
   const quiet = rows.filter(isQuiet);
   const [quietOpen, setQuietOpen] = useOpen(`ward.fold.quiet.${project.key}`, false);
@@ -377,7 +378,7 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
           <span className="shrink-0 text-subtle-foreground tabular-nums">{all.length}</span>
           {!open && (waiting > 0 || working > 0 || prsNeedYou > 0) && (
             <span className="min-w-0 truncate tabular-nums">
-              {waiting > 0 && <span className="text-status-waiting-foreground"> · {waiting} waiting</span>}
+              {waiting > 0 && <span className="text-status-waiting-foreground"> · {waiting} {waiting === 1 ? "needs" : "need"} you</span>}
               {working > 0 && <span className="text-subtle-foreground"> · {working} working</span>}
               {prsNeedYou > 0 && (
                 <span className="text-status-waiting-foreground">
@@ -400,7 +401,7 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
                 label="Agents"
                 count={all.length}
                 warn={waiting > 0}
-                title={[`${all.length} ${all.length === 1 ? "session" : "sessions"}`, waiting > 0 && `${waiting} waiting on you`, working > 0 && `${working} working`].filter(Boolean).join(" · ")}
+                title={[`${all.length} ${all.length === 1 ? "session" : "sessions"}`, waiting > 0 && `${waiting} ${waiting === 1 ? "needs" : "need"} you`, working > 0 && `${working} working`].filter(Boolean).join(" · ")}
               />
               {tabs.includes("repo") && (
                 <Tab
@@ -515,7 +516,7 @@ function QuietSessions(props: { open: boolean; onOpenChange: (open: boolean) => 
  * the session asks and for how long; clicking it opens its card.
  */
 function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
-  const waiting = sessions.filter((s) => s.state === "waiting").sort((a, b) => a.stateSince - b.stateSince);
+  const waiting = sessions.filter(needsYou).sort((a, b) => a.stateSince - b.stateSince);
   const ref = useRef<HTMLElement>(null);
   const [room, setRoom] = useState(Infinity);
   const any = waiting.length > 0;
@@ -541,7 +542,7 @@ function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
           <button
             type="button"
             onClick={() => reveal(s.key)}
-            aria-label={`${s.title}: ${s.waiting ? WAIT_LABEL[s.waiting.kind] : "waiting"}, waiting ${duration(now - s.stateSince)}. Show its card`}
+            aria-label={`${s.title}: ${waitLabel(s)}, waiting ${duration(now - s.stateSince)}. Show its card`}
             className="grid size-6 shrink-0 place-items-center rounded-md transition-[background-color] hover:bg-status-waiting/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
           >
             <Creature hash={s.key} pose="waiting" size={14} />
@@ -593,8 +594,8 @@ function WaitingInfo({ session: s, now }: { session: Session; now: number }) {
         <span className="shrink-0 font-mono text-[11px] text-status-waiting-foreground tabular-nums">{duration(now - s.stateSince)}</span>
       </div>
       <p className="line-clamp-3 text-muted-foreground">
-        <span className="mr-1.5 font-mono text-[11px] text-status-waiting-foreground">{s.waiting ? WAIT_LABEL[s.waiting.kind] : "waiting"}</span>
-        {s.waiting?.text}
+        <span className="mr-1.5 font-mono text-[11px] text-status-waiting-foreground">{waitLabel(s)}</span>
+        {askedText(s)}
       </p>
     </div>
   );
@@ -687,6 +688,8 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
         nested ? "rounded-md" : "border border-border bg-card",
         s.state === "working" && "border border-status-working/25 bg-status-working-surface",
         s.state === "waiting" && "border border-status-waiting/40 bg-status-waiting-surface",
+        // A question that Claude ended its turn with: the border only, because nothing is stopped halfway.
+        s.asks && "border border-status-waiting/60",
         s.state === "background" && !nested && "bg-muted/60",
         ended && "opacity-60",
       )}
@@ -722,7 +725,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
               className={cn("transition-transform duration-150 motion-reduce:transition-none", open && "rotate-90")}
             />
           </button>
-          <Creature hash={s.key} pose={poseOf(s.state)} size={nested ? 14 : 28} still={ended} className={cn(!nested && "-my-1", ended && "grayscale")} />
+          <Creature hash={s.key} pose={poseOf(shownState(s))} size={nested ? 14 : 28} still={ended} className={cn(!nested && "-my-1", ended && "grayscale")} />
           <p className={cn("min-w-0 flex-1 font-medium", PHONE ? "line-clamp-2 break-words" : "truncate")}>{s.title}</p>
           {!open && children.length > 0 && (
             <span
@@ -730,7 +733,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
               className="flex shrink-0 gap-0.5"
             >
               {children.slice(0, 3).map((c) => (
-                <Creature key={c.key} hash={c.key} pose={poseOf(c.state)} size={14} />
+                <Creature key={c.key} hash={c.key} pose={poseOf(shownState(c))} size={14} />
               ))}
             </span>
           )}
@@ -755,7 +758,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
         <div className={cn("mt-1 flex min-w-0 items-center gap-2", idle && "flex-wrap justify-end gap-y-1")}>
           <StatusBadge
             className={cn(idle && "mr-auto")}
-            status={s.state}
+            status={shownState(s)}
             label={s.state === "unknown" ? s.registryStatus || undefined : undefined}
             since={since(s, now)}
           />
@@ -770,10 +773,15 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
               }}
             />
           )}
+          {idle && s.asks && !s.suggestion && <NotNowButton session={s} onError={fail} />}
           {idle && !PHONE && <CloseButton session={s} onError={fail} />}
         </div>
 
         <Summary session={s} />
+        {/* A question that a yes does not answer: the ones it does answer have a box with Ok, below. */}
+        {s.asks && !s.suggestion && !sending && (
+          <p className="mt-1 text-[12px] leading-[18px] font-medium break-words text-foreground">{s.asks}</p>
+        )}
         {PHONE && s.state === "waiting" && !sending && <Asks session={s} />}
         {!ended && <WorkFlow session={s} idle={idle && !PHONE} quiet={!!s.plan || !!s.suggestion} onError={fail} />}
         <SessionServices session={s} nested={nested} onError={fail} />
@@ -975,6 +983,8 @@ function Detail({ session: s }: { session: Session }) {
     </p>
   );
 }
+
+const waitLabel = (s: Session) => (s.waiting ? WAIT_LABEL[s.waiting.kind] : s.asks ? "asks" : "waiting");
 
 const WAIT_LABEL: Record<NonNullable<Session["waiting"]>["kind"], string> = {
   permission: "permission",

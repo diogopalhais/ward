@@ -1,6 +1,7 @@
 import { CalendarCheck, CalendarClock, ChevronRight, CircleHelp, DollarSign, Hourglass, Lightbulb, Puzzle, Server, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Cron, Report, Session, SessionState, Snapshot } from "../core/types.ts";
+import { type ShownState, shownState } from "../core/needs.ts";
+import type { Cron, Report, Session, Snapshot } from "../core/types.ts";
 import { Donut, Gauge, IconRing } from "@/components/gauge/gauge";
 import { cn } from "@/lib/utils";
 import { count, duration, money, time } from "./format.ts";
@@ -101,8 +102,9 @@ export function GlobalArea({ snapshot, now, demo }: { snapshot: Snapshot; now: n
 }
 
 /** The order and colour of each state in the sessions donut, the same as the status badges. */
-const STATES: { state: SessionState | "other"; label: string; color: string }[] = [
+const STATES: { state: ShownState | "other"; label: string; color: string }[] = [
   { state: "waiting", label: "waiting", color: "var(--status-waiting)" },
+  { state: "asks", label: "asking", color: "color-mix(in oklch, var(--status-waiting) 65%, transparent)" },
   { state: "working", label: "working", color: "var(--status-working)" },
   { state: "idle", label: "idle", color: "var(--status-idle)" },
   { state: "background", label: "background", color: "color-mix(in oklch, var(--subtle-foreground) 60%, transparent)" },
@@ -126,10 +128,11 @@ function Totals({ snapshot, now }: { snapshot: Snapshot; now: number }) {
 
   const byState = STATES.map((st) => ({
     ...st,
-    n: sessions.filter((s) => (st.state === "other" ? s.state === "ended" || s.state === "unknown" : s.state === st.state)).length,
+    n: sessions.filter((s) => (st.state === "other" ? s.state === "ended" || s.state === "unknown" : shownState(s) === st.state)).length,
   })).filter((st) => st.n > 0);
   const states = byState.map((st) => `${st.n} ${st.label}`);
-  const waitingNow = byState.find((st) => st.state === "waiting")?.n ?? 0;
+  const first = byState[0]?.state;
+  const urgent = first === "waiting" || first === "asks";
 
   return (
     <div className="grid grid-cols-2 gap-x-5 gap-y-4 min-[32rem]:grid-cols-3">
@@ -147,7 +150,7 @@ function Totals({ snapshot, now }: { snapshot: Snapshot; now: number }) {
             states.length ? (
               // Every state's count, the first (waiting, when any) in its colour: the header's sentence leaves the counts to this tile.
               <>
-                <span className={cn(waitingNow > 0 && "text-status-waiting-foreground")}>{states[0]}</span>
+                <span className={cn(urgent && "text-status-waiting-foreground")}>{states[0]}</span>
                 {states.length > 1 && <span className="font-normal text-muted-foreground"> · {states.slice(1).join(" · ")}</span>}
               </>
             ) : (

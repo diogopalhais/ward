@@ -146,6 +146,7 @@ export interface Session {
   registryStatus: string; // raw status from ~/.claude/sessions
   state: SessionState;
   stateSince: number;
+  asks?: string; // idle, and Claude's last reply ends with this question to you
   title: string;
   cwd: string;
   projectKey: string;
