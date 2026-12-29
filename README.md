@@ -40,6 +40,7 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 ### What needs you
 
 - A session that waits on you turns orange where it is, plays a sound and its creature waves at the top of the window: hover it to see what it asks, click it to open its card. The logo’s eye glows orange while anything waits, and closes when all is quiet. A session whose last reply ends with a question counts too: answer it, or set it aside with **Not now**.
+- **Alerts on this Mac:** choose them with the bell at the top of the window: a sound and a notification when a session needs you, and a notification when one finishes. A click on a notification opens the session’s card. Notifications are off until you turn them on, and need Apple’s command line tools (`xcode-select --install`).
 
 ### Act from the window
 

@@ -87,6 +87,7 @@ export function demoSnapshot(): Snapshot {
   return {
     now,
     sound: true,
+    notify: { needsYou: true, finished: false },
     // ?demo&connect shows the notice for a Claude Code that is not connected.
     connection: new URLSearchParams(location.search).has("connect") ? { hooks: false, statusLine: "none" } : { hooks: true, statusLine: "ward" },
     limits: { fiveHour: { percent: 34, resetsAt: now + 2 * 3600_000 }, week: { percent: 82, resetsAt: now + 3 * 86400_000 } },

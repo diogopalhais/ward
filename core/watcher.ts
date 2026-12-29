@@ -37,7 +37,7 @@ import { ServiceScanner, type FoundService } from "./services.ts";
 import { exitChoice, inputFree, inputText, parseMenu, pickOption, pressKeys, readScreen, typeText } from "./screen.ts";
 import { ancestorIn, focus, forget, terminalOf } from "./terminal.ts";
 import { TranscriptReader } from "./transcript.ts";
-import type { Connection, Job, Project, Service, Session, SessionState, Snapshot } from "./types.ts";
+import type { Connection, Job, NotifyOn, Project, Service, Session, SessionState, Snapshot } from "./types.ts";
 
 const run = promisify(execFile);
 const CLAUDE = join(homedir(), ".claude");
@@ -124,8 +124,11 @@ export class Watcher {
   /** Settles once the first scan of the sessions is done (the first snapshot can come earlier, from GitHub). */
   readonly ready = new Promise<void>((resolve) => (this.scanned = resolve));
   sound = true;
+  notify: NotifyOn = { needsYou: false, finished: false };
   /** Called when a session starts waiting on you. */
   onAlert?: (session: Session) => void;
+  /** A turn ended, after this many ms of work. */
+  onFinish?: (session: Session, worked: number) => void;
 
   start(intervalMs = 1000) {
     if (this.timer) return;
@@ -494,6 +497,11 @@ export class Watcher {
     if (this.hooks.status(payload)) void this.tick();
   }
 
+  setNotify(on: NotifyOn) {
+    this.notify = on;
+    this.emit(true);
+  }
+
   setSound(on: boolean) {
     this.sound = on;
     this.emit(true);
@@ -538,6 +546,7 @@ export class Watcher {
     return {
       now: Date.now(),
       sound: this.sound,
+      notify: this.notify,
       connection: this.connection,
       prs: this.github.state,
       branches: this.branchPrs.state,
@@ -870,6 +879,7 @@ export class Watcher {
     // While a session waits, read its menu from the screen, so the window can offer the same choices.
     s.menu = state === "waiting" && canAct(s) ? await this.readMenu(terminal) : undefined;
 
+    const worked = s.state === "working" && state === "idle" ? now - s.stateSince : 0;
     if (state !== s.state) {
       // Its turn may have opened a PR or answered a review.
       if (s.state === "working" && s.work?.length) void this.branchPrs.refresh();
@@ -878,6 +888,7 @@ export class Watcher {
       s.state = state;
     }
     if (asksNow) this.onAlert?.(s);
+    else if (worked && !this.firstScan) this.onFinish?.(s, worked);
   }
 
   /** A card for a background job with no live process. */
