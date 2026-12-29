@@ -113,11 +113,12 @@ test("the address is found in Tailscale's serve state by its port", () => {
 });
 
 test("Tailscale's status: the page to sign in on, the account, and only your own phones", () => {
-  assert.deepEqual(readStatus('{"BackendState":"NeedsLogin","AuthURL":"https://login.tailscale.com/a/x","Self":{}}'), { state: "NeedsLogin", link: "https://login.tailscale.com/a/x", account: undefined, phone: false });
+  assert.deepEqual(readStatus('{"BackendState":"NeedsLogin","AuthURL":"https://login.tailscale.com/a/x","Self":{}}'), { state: "NeedsLogin", link: "https://login.tailscale.com/a/x", account: undefined, phone: undefined });
   const status = (peer: object) => readStatus(JSON.stringify({ BackendState: "Running", AuthURL: "", Self: { UserID: 1 }, User: { 1: { LoginName: "me@example.com" } }, Peer: { k: peer } }));
-  assert.deepEqual(status({ OS: "iOS", UserID: 1 }), { state: "Running", link: undefined, account: "me@example.com", phone: true });
-  assert.equal(status({ OS: "iOS", UserID: 2 })!.phone, false);
-  assert.equal(status({ OS: "macOS", UserID: 1 })!.phone, false);
+  assert.deepEqual(status({ OS: "iOS", UserID: 1, Online: true }), { state: "Running", link: undefined, account: "me@example.com", phone: "on" });
+  assert.equal(status({ OS: "iOS", UserID: 1, Online: false })!.phone, "off", "signed in, but Tailscale is off on it");
+  assert.equal(status({ OS: "iOS", UserID: 2, Online: true })!.phone, undefined);
+  assert.equal(status({ OS: "macOS", UserID: 1, Online: true })!.phone, undefined);
   assert.equal(readStatus("failed to connect"), undefined);
 });
 

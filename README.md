@@ -96,6 +96,8 @@ This is off until you set it up. Open the phone panel at the top of the window: 
 
 Then tap **Turn on alerts** on the phone.
 
+If the address does not open on the phone, check that Tailscale is on there. The address does not open on the Mac itself, unless the Mac uses the Tailscale app.
+
 A code pairs one phone and lasts 10 minutes. The panel lists the paired phones, and **Remove** cuts one off at once. Your Mac must be awake, and the session must run in iTerm or Rex. An answer that you type into a prompt still needs the Mac.
 
 Ward's node runs in a macOS sandbox, so other devices can reach only the phone page through it, not the other servers on your Mac. Its name in your network is `ward`. Like every https address, that name appears in a public list of certificates.

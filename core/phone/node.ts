@@ -21,13 +21,16 @@ const WAIT_MS = 15 * 60_000; // how long the setup waits for you to sign in or a
 /** What you do next: start, wait, open Tailscale's page to sign in, approve or allow https, or nothing more. */
 export type NodeStep = "start" | "busy" | "signIn" | "approve" | "https" | "on";
 
+/** Your phone in the network: "off" when it signed in before, but Tailscale is not on there now. */
+export type PhoneLink = "on" | "off";
+
 export interface NodeState {
   step: NodeStep;
   doing?: string; // with "busy": what Ward does now
   link?: string; // the page to open for this step
   error?: string;
   account?: string; // who is signed in: the phone needs the same account
-  phone?: boolean; // a phone of yours is in the network
+  phone?: PhoneLink;
   url?: string; // the phone page's address
   public?: boolean; // Funnel puts the address on the internet: Ward refuses those requests
   canInstall: boolean; // Homebrew or Tailscale is here, so Ward can do the rest itself
@@ -37,7 +40,7 @@ interface Status {
   state: string; // Tailscale's own word: NeedsLogin, NeedsMachineAuth, Starting, Running, Stopped …
   link?: string;
   account?: string;
-  phone?: boolean;
+  phone?: PhoneLink;
 }
 
 /** Reads `tailscale status --json`. */
@@ -46,12 +49,13 @@ export function readStatus(json: string): Status | undefined {
     const s = JSON.parse(json);
     if (typeof s?.BackendState !== "string") return undefined;
     const me = s.Self?.UserID;
+    // Only your own: a company's network lists the phones of others too.
+    const phones = Object.values<any>(s.Peer ?? {}).filter((p) => p?.UserID === me && /^(ios|android)$/i.test(p?.OS ?? ""));
     return {
       state: s.BackendState,
       link: /^https:\/\//.test(s.AuthURL ?? "") ? s.AuthURL : undefined,
       account: s.User?.[me]?.LoginName,
-      // Only your own: a company's network lists the phones of others too.
-      phone: Object.values<any>(s.Peer ?? {}).some((p) => p?.UserID === me && /^(ios|android)$/i.test(p?.OS ?? "")),
+      phone: phones.some((p) => p.Online) ? "on" : phones.length ? "off" : undefined,
     };
   } catch {
     return undefined;

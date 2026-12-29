@@ -14,7 +14,7 @@ interface PhoneState {
 
 const params = new URLSearchParams(location.search);
 const demo = params.has("demo");
-/** ?demo shows a paired phone; ?demo&phone=signIn (or start, busy, approve, https, get, pair) shows that step of the setup. */
+/** ?demo shows a paired phone; ?demo&phone=signIn (or start, busy, approve, https, get, off, pair) shows that step of the setup. */
 function demoState(): PhoneState {
   const at = params.get("phone");
   const account = "me@example.com";
@@ -23,11 +23,11 @@ function demoState(): PhoneState {
   if (at === "start" || at === "busy" || at === "signIn" || at === "approve" || at === "https") {
     return { ...none, node: { step: at, canInstall: true, doing: "Installing Tailscale with Homebrew", link: "https://login.tailscale.com/", account: at === "https" ? account : undefined } };
   }
-  if (at === "get" || at === "pair") {
-    return { ...none, node: { step: "on", canInstall: true, url, account, phone: at === "pair" }, code: { text: "K7QM-3XPA", until: Date.now() + 9 * 60_000 } };
+  if (at === "get" || at === "off" || at === "pair") {
+    return { ...none, node: { step: "on", canInstall: true, url, account, phone: at === "pair" ? "on" : at === "off" ? "off" : undefined }, code: { text: "K7QM-3XPA", until: Date.now() + 9 * 60_000 } };
   }
   return {
-    node: { step: "on", canInstall: true, url, account, phone: true },
+    node: { step: "on", canInstall: true, url, account, phone: "on" },
     details: false,
     devices: [{ id: "d1", name: "iPhone", addedAt: Date.now() - 86_400_000, seenAt: Date.now() - 120_000, alerts: true }],
   };
@@ -90,7 +90,7 @@ export function PhonePanel({ now }: { now: number }) {
   const node = state?.node;
   const devices = state?.devices ?? [];
   const on = node?.step === "on";
-  const phone = node?.phone || skipped;
+  const phone = node?.phone === "on" || skipped;
   const code = state?.code && state.code.until > now ? state.code : undefined;
   const pairing = on && (devices.length === 0 || adding);
   // The guide shows a code as soon as it can be used. Once: after 10 minutes you ask for the next.
@@ -125,6 +125,11 @@ export function PhonePanel({ now }: { now: number }) {
                   <Connect node={node} busy={busy} change={change} />
                 </Step>
                 <Step n={2} title="Connect your phone" state={!on ? "later" : phone ? "done" : "now"}>
+                  {node.phone === "off" && (
+                    <p role="status" className="mb-2 text-status-waiting-foreground">
+                      Your phone is signed in, but Tailscale is off on it. Open the Tailscale app on your phone and turn it on.
+                    </p>
+                  )}
                   <div className="flex flex-wrap items-start gap-3">
                     <Qr alt="QR code for the Tailscale app" text="https://tailscale.com/download" />
                     <div className="min-w-0 flex-1 basis-44 text-muted-foreground">
@@ -146,7 +151,8 @@ export function PhonePanel({ now }: { now: number }) {
                           <p>Scan this to open Ward. On an iPhone, tap Share, then Add to Home Screen, and open Ward from there. Then type the code:</p>
                           <p className="mt-1 font-mono text-[18px] leading-6 tracking-wider text-foreground select-text">{code.text}</p>
                           <p className="tabular-nums">It pairs one phone and expires in {duration(code.until - now)}.</p>
-                          <p className="mt-1 font-mono text-[11px] break-all text-subtle-foreground select-text">{node.url}</p>
+                          <p className="mt-1 text-subtle-foreground">The address opens only on devices with Tailscale on, so usually not on this Mac:</p>
+                          <p className="font-mono text-[11px] break-all text-subtle-foreground select-text">{node.url}</p>
                         </>
                       ) : (
                         <>
@@ -177,6 +183,7 @@ export function PhonePanel({ now }: { now: number }) {
                   </li>
                 ))}
               </ul>
+              {node.phone === "off" && <p className="mt-1 text-status-waiting-foreground">Tailscale is off on your phone, so it cannot open Ward. Turn it on in the Tailscale app.</p>}
               {!devices.some((d) => d.alerts) && <p className="mt-1 text-muted-foreground">For alerts, open Ward on your phone and tap Turn on alerts.</p>}
               <label className="mt-2 flex min-h-6 items-center gap-2 text-foreground">
                 <input type="checkbox" checked={state.details} disabled={busy} onChange={(e) => change({ action: "details", on: e.target.checked })} />
