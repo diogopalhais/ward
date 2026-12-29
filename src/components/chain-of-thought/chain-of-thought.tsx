@@ -29,7 +29,7 @@ export type ChainOfThoughtHeaderProps = Collapsible.Trigger.Props;
 export const ChainOfThoughtHeader = ({ children, className, ...props }: ChainOfThoughtHeaderProps) => (
   <Collapsible.Trigger
     className={cn(
-      "group inline-flex max-w-full items-center gap-1 rounded-sm py-0.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "min-h-6 group inline-flex max-w-full items-center gap-1 rounded-sm py-0.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
       className,
     )}
     data-slot="chain-of-thought-header"
@@ -116,7 +116,7 @@ export const ChainOfThoughtStep = ({
     </span>
     <div className="min-w-0 flex-1">
       <div className={cn("text-[12px] leading-[18px]", STEP_LABEL_CLASS[status])}>{label}</div>
-      {description ? <div className="text-[11px] text-subtle-foreground">{description}</div> : null}
+      {description ? <div className="text-[12px] text-subtle-foreground">{description}</div> : null}
       {children}
     </div>
   </li>

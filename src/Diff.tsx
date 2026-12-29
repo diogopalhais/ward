@@ -46,14 +46,14 @@ function Part({ part: p }: { part: DiffPart }) {
   const hidden = all ? 0 : Math.max(0, lines.length - SHOW);
   return (
     <figure className="min-w-0 overflow-hidden rounded-md border border-border bg-background">
-      <figcaption title={p.title} className="truncate border-b border-border px-2 py-1 text-[11px] text-muted-foreground">
+      <figcaption title={p.title} className="truncate border-b border-border px-2 py-1 text-[12px] text-muted-foreground">
         {p.title}
       </figcaption>
       {p.binary || !p.patch ? (
         <p className="px-2 py-1 text-[12px] text-subtle-foreground">{p.binary ? "A binary file: open it to see it." : "No lines changed."}</p>
       ) : (
         <div tabIndex={0} aria-label={`Diff: ${p.title}`} className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-          <pre className="w-max min-w-full py-1 font-mono text-[11px] leading-4">
+          <pre className="w-max min-w-full py-1 font-mono text-[12px] leading-4">
             {(hidden ? lines.slice(0, SHOW) : lines).map((line, i) => (
               <span
                 key={i}

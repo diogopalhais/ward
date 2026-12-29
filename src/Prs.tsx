@@ -38,7 +38,7 @@ export function RepoPanel({ project, prs, now }: { project: Project; prs: PullRe
     <div className="flex flex-col gap-3 px-2 pb-1">
       <RepoDetails repo={project.repo} info={prs.repos?.[project.repo]} local={project.local} now={now} />
       {branch && (
-        <p className="flex min-w-0 items-center gap-1.5 font-mono text-[11px] text-subtle-foreground">
+        <p className="flex min-w-0 items-center gap-1.5 font-mono text-[12px] text-subtle-foreground">
           <ChecksIcon checks={branch.checks} size={12} />
           <span className="truncate text-foreground">{branch.name}</span>
           <span className="shrink-0">{CHECKS[branch.checks].label.toLowerCase()}</span>
@@ -51,7 +51,7 @@ export function RepoPanel({ project, prs, now }: { project: Project; prs: PullRe
       )}
       {needYou.length > 0 && <PrList title="Need you" items={needYou} />}
       {rest.length > 0 && <PrList title={needYou.length ? "Other open PRs" : "Open PRs"} items={rest} />}
-      {prs.checkedAt && <p className="font-mono text-[11px] text-subtle-foreground tabular-nums">Checked {duration(now - prs.checkedAt)} ago</p>}
+      {prs.checkedAt && <p className="font-mono text-[12px] text-subtle-foreground tabular-nums">Checked {duration(now - prs.checkedAt)} ago</p>}
     </div>
   );
 }
@@ -77,16 +77,16 @@ export function RepoDetails({ repo, info, local, now }: { repo: string; info?: R
           {repo}
         </LinkBadge>
         {info && (
-          <span className="shrink-0 font-mono text-[11px] text-subtle-foreground">
+          <span className="shrink-0 font-mono text-[12px] text-subtle-foreground">
             {info.private ? "private" : "public"}
             {info.license && ` · ${info.license}`}
           </span>
         )}
       </div>
       {info?.description && <p className="line-clamp-2 text-muted-foreground">{info.description}</p>}
-      {facts.length > 0 && <p className="font-mono text-[11px] text-subtle-foreground tabular-nums">{facts.join(" · ")}</p>}
+      {facts.length > 0 && <p className="font-mono text-[12px] text-subtle-foreground tabular-nums">{facts.join(" · ")}</p>}
       {mine.length > 0 && (
-        <p className="font-mono text-[11px] text-subtle-foreground tabular-nums">
+        <p className="font-mono text-[12px] text-subtle-foreground tabular-nums">
           {mine.map((m, i) => (
             <span key={m.text}>
               {i > 0 && " · "}
@@ -102,7 +102,7 @@ export function RepoDetails({ repo, info, local, now }: { repo: string; info?: R
 function PrList({ title, items }: { title: string; items: PullRequest[] }) {
   return (
     <section>
-      <h3 className="mb-1 font-mono text-[11px] text-subtle-foreground">{title}</h3>
+      <h3 className="mb-1 font-mono text-[12px] text-subtle-foreground">{title}</h3>
       <ul className="flex flex-col">
         {items.map((p) => (
           <li key={p.url}>
@@ -119,7 +119,7 @@ function PrList({ title, items }: { title: string; items: PullRequest[] }) {
                 <span className="block truncate text-foreground" title={p.title}>
                   {p.title}
                 </span>
-                <span className="flex min-w-0 gap-1.5 font-mono text-[11px] text-subtle-foreground">
+                <span className="flex min-w-0 gap-1.5 font-mono text-[12px] text-subtle-foreground">
                   <span className="shrink-0">#{p.number}</span>
                   {p.why && <span className="shrink-0 text-status-waiting-foreground">{p.why}</span>}
                   {!p.why && p.draft && <span className="shrink-0">draft</span>}

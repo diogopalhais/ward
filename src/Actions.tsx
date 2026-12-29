@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { isFreeText, promptId, turnId } from "../core/outbox.ts";
 import { toSync } from "../core/sync.ts";
 import type { Outgoing, Session } from "../core/types.ts";
+import { needsConfirm } from "../core/suggest.ts";
 import { cn } from "@/lib/utils";
 import { useSessionServices } from "./Services.tsx";
 import { PHONE } from "./phone/on.ts";
@@ -59,7 +60,7 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
                 sending !== undefined && sending !== i && "text-subtle-foreground",
               )}
             >
-              <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{i + 1}</span>
+              <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{i + 1}</span>
               <span className="min-w-0">
                 <span className={cn("block text-foreground", PHONE ? "break-words" : "truncate")}>
                   {free ? "Answer in the terminal" : o.label}
@@ -361,11 +362,27 @@ export function Suggestion({
   onJump: () => void;
   onError: (m: string) => void;
 }) {
+  const [armed, setArmed] = useState(false);
   const [sending, setSending] = useState(false);
+  // A new reply is a new question: what you confirm is what you saw.
+  const turn = turnId(s);
+  useEffect(() => {
+    setArmed(false);
+  }, [turn]);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
   if (!s.suggestion) return null;
   const proposal = typeof s.proposal === "object" ? s.proposal : undefined;
 
+  const confirm = needsConfirm(s.suggestion, proposal);
+  const label = proposal?.action ?? "Ok";
+
   async function accept() {
+    if (confirm && !armed) return setArmed(true);
+    setArmed(false);
     setSending(true);
     const error = await act(s.key, { action: "answer", kind: "ok", text: "yes", seen: turnId(s) });
     setSending(false);
@@ -396,27 +413,32 @@ export function Suggestion({
                 ))}
               </ul>
             )}
-            <span className={cn("mt-1.5 block text-[11px] text-subtle-foreground", PHONE ? "break-words" : "truncate")}>Claude asks: {s.suggestion}</span>
+            <span className={cn("mt-1.5 block text-[12px] text-subtle-foreground", PHONE ? "break-words" : "truncate")}>Claude asks: {s.suggestion}</span>
           </>
         ) : (
           <>
             <span className={cn("text-[12px] leading-[18px] text-foreground transition-[color] group-hover:text-primary", !PHONE && "line-clamp-2")}>
               {s.suggestion}
             </span>
-            {s.proposal === "pending" && <span className="mt-1 block text-[11px] text-subtle-foreground">Summarising what this will do…</span>}
+            {s.proposal === "pending" && <span className="mt-1 block text-[12px] text-subtle-foreground">Summarising what this will do…</span>}
           </>
         )}
       </button>
-      <div className="mt-2 flex items-center gap-1.5">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           disabled={sending}
           onClick={accept}
           data-shortcut="ok"
+          data-confirm={confirm}
+          data-armed={armed}
           title='Replies "yes": Claude goes ahead with the suggested next step (a)'
-          className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[12px] font-medium text-primary-foreground transition-[background-color] hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:bg-primary/60"
+          className={cn(
+            "inline-flex h-7 items-center rounded-md border px-2.5 text-[12px] font-medium transition-[background-color,color] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            armed ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-transparent bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-primary/60",
+          )}
         >
-          {sending ? "Sending…" : "Ok"}
+          {sending ? "Sending…" : armed ? `Confirm: ${label[0]!.toLowerCase()}${label.slice(1)}` : label}
         </button>
         {!replying && (
           <button

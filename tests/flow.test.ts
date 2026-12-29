@@ -1,7 +1,7 @@
 // Run: pnpm test. Checks the next step for work at every point on the way from a change to its merge.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { flowOf } from "../core/flow.ts";
+import { flowOf, isDone } from "../core/flow.ts";
 import type { BranchStatus, FileChanges, PrDetail, RepoWork } from "../core/types.ts";
 
 const work = (over: Partial<RepoWork> = {}): RepoWork => ({
@@ -99,4 +99,15 @@ test("prompts name the folder, this repo's files only, and the rules", () => {
   for (const p of [commit, all]) assert.match(p, /Do not force-push, bypass branch protection/);
   assert.match(flowOf(work(), undefined, status(pr({ checks: [{ name: "e2e", state: "failed", url: "https://x/1" }] }))).next!.prompt, /- e2e: https:\/\/x\/1/);
   assert.match(flowOf(work(), undefined, status(pr())).next!.prompt, /I looked at commit h\./);
+});
+
+test("work is finished when it is merged or pushed to the default branch, and nothing is wrong there", () => {
+  const done = (w: RepoWork, s?: BranchStatus, main?: Parameters<typeof flowOf>[3]) => isDone(flowOf(w, undefined, s, main));
+  assert.ok(done(work(), status(merged)));
+  assert.ok(done(work({ branch: "main" })));
+  assert.ok(!done(work({ branch: "main" }), undefined, { name: "main", checks: "failed" }));
+  assert.ok(!done(work({ branch: "main", ahead: 1 })));
+  assert.ok(!done(work({ uncommitted: 1 }), status(merged)), "changed again after the merge");
+  assert.ok(!done(work(), status(pr())), "it can merge, but has not");
+  assert.ok(!done(work({ remote: false, repo: undefined })), "it is only on this Mac");
 });

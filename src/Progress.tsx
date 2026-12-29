@@ -46,7 +46,7 @@ export function Progress({ sessionKey, progress }: { sessionKey: string; progres
     <ChainOfThought open={open} onOpenChange={setOpen} className="mt-2">
       <ChainOfThoughtHeader className="pointer-events-auto w-full">
         <Segments steps={steps} />
-        <span className="shrink-0 font-mono text-[11px] tabular-nums">
+        <span className="shrink-0 font-mono text-[12px] tabular-nums">
           {done}/{steps.length}
         </span>
         <span className={cn("min-w-0 truncate", active && "text-foreground")}>{summary}</span>

@@ -52,7 +52,7 @@ export function ConnectNotice({ connection: c, demo }: { connection?: Connection
           {state === "sending" ? "Setting up…" : "Connect Claude Code"}
         </button>
       </div>
-      <p className="mt-1 text-[11px] text-subtle-foreground">Adds Ward’s {!c.hooks && c.statusLine === "none" ? "hooks and status line" : !c.hooks ? "hooks" : "status line"} to ~/.claude/settings.json and keeps a copy of the old file.</p>
+      <p className="mt-1 text-[12px] text-subtle-foreground">Adds Ward’s {!c.hooks && c.statusLine === "none" ? "hooks and status line" : !c.hooks ? "hooks" : "status line"} to ~/.claude/settings.json and keeps a copy of the old file.</p>
       {error && <p role="alert" className="mt-1 text-destructive">{error}</p>}
     </section>
   );

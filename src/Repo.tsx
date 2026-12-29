@@ -23,7 +23,7 @@ export function ProjectRepo({ project, prs, now, sessions }: { project: Project;
   if (!local || local.holdsRepos) return null; // not read yet, or a folder of repos
   if (local.remote) {
     return (
-      <p title={local.remote} className="truncate px-2 font-mono text-[11px] text-subtle-foreground">
+      <p title={local.remote} className="truncate px-2 font-mono text-[12px] text-subtle-foreground">
         origin is not on GitHub: {local.remote}
       </p>
     );
@@ -134,7 +134,7 @@ function PublishHelper({ project, local, sessions }: { project: Project; local: 
               <span aria-hidden className="text-subtle-foreground">
                 /
               </span>
-              <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} className={cn(field, "flex-1 font-mono text-[11px]")} />
+              <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} className={cn(field, "flex-1 font-mono text-[12px]")} />
             </div>
           </div>
 
@@ -179,7 +179,7 @@ function PublishHelper({ project, local, sessions }: { project: Project; local: 
             <pre
               aria-labelledby={`${id}-prompt`}
               tabIndex={0}
-              className="max-h-48 overflow-auto rounded-md border border-border bg-card px-2 py-1.5 font-mono text-[11px] leading-[16px] whitespace-pre-wrap text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+              className="max-h-48 overflow-auto rounded-md border border-border bg-card px-2 py-1.5 font-mono text-[12px] leading-[16px] whitespace-pre-wrap text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
               {prompt}
             </pre>

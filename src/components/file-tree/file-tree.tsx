@@ -121,7 +121,7 @@ function FileRow({ file: f, onOpen, detail }: { file: TreeFile } & Pick<Shared, 
           <File size={12} strokeWidth={1.75} aria-hidden className="shrink-0 text-subtle-foreground" />
           <span
             className={cn(
-              "min-w-0 flex-1 truncate font-mono text-[11px] transition-[color] group-hover:text-foreground",
+              "min-w-0 flex-1 truncate font-mono text-[12px] transition-[color] group-hover:text-foreground",
               f.strong ? "text-foreground" : "text-muted-foreground",
             )}
           >
@@ -135,7 +135,7 @@ function FileRow({ file: f, onOpen, detail }: { file: TreeFile } & Pick<Shared, 
             aria-label={`Diff of ${f.label}: ${added} added, ${removed} removed`}
             title={open ? "Hide the diff" : "Show the diff"}
             onClick={() => setOpen(!open)}
-            className="inline-flex h-6 shrink-0 items-center gap-1 rounded-sm px-1 font-mono text-[11px] tabular-nums transition-[background-color] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex h-6 shrink-0 items-center gap-1 rounded-sm px-1 font-mono text-[12px] tabular-nums transition-[background-color] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
             <span className="text-status-working">+{brief(added)}</span>
             <span className="text-destructive">−{brief(removed)}</span>
@@ -147,7 +147,7 @@ function FileRow({ file: f, onOpen, detail }: { file: TreeFile } & Pick<Shared, 
             />
           </button>
         )}
-        {f.status && <span className={cn(!onOpen && "hidden", "w-[11ch] shrink-0 text-right font-mono text-[11px] text-subtle-foreground")}>{f.status}</span>}
+        {f.status && <span className={cn(!onOpen && "hidden", "w-[11ch] shrink-0 text-right font-mono text-[12px] text-subtle-foreground")}>{f.status}</span>}
       </div>
       {open && f.lines && (
         <div data-file-detail className="pl-[18px]">
@@ -177,9 +177,9 @@ function FolderRow({ node, depth, ...rest }: { node: Node; depth: number } & Sha
           className={cn("shrink-0 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-90")}
         />
         <Icon size={12} strokeWidth={1.75} aria-hidden className="shrink-0 text-subtle-foreground" />
-        <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{node.name}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{node.name}</span>
         {node.strong > 0 && (
-          <span className="shrink-0 pr-1 font-mono text-[11px] text-subtle-foreground tabular-nums">
+          <span className="shrink-0 pr-1 font-mono text-[12px] text-subtle-foreground tabular-nums">
             {node.strong} {rest.strongLabel}
           </span>
         )}

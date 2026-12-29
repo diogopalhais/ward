@@ -364,6 +364,8 @@ export interface Job {
 export interface Proposal {
   title: string;
   steps: string[];
+  action?: string; // the title as a button label, such as "Commit and push"
+  confirm?: boolean; // it sends, publishes or deletes something
 }
 
 export interface Project {

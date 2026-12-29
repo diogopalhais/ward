@@ -16,6 +16,7 @@ export function note(text: string) {
 }
 
 export const SHORTCUTS: [string, string][] = [
+  ["/", "Find a session"],
   ["↑ ↓", "Move between sessions"],
   ["Return", "Fold or unfold the session"],
   ["a", "Allow the prompt (plain Yes), or Ok a suggested next step"],
@@ -82,6 +83,7 @@ function typing(target: EventTarget | null) {
 export function useShortcuts() {
   const [message, setMessage] = useState<string>();
   const [help, setHelp] = useState(false);
+  const [search, setSearch] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const say = useCallback((text: string) => {
@@ -107,6 +109,13 @@ export function useShortcuts() {
         setHelp((h) => !h);
         return;
       }
+      if (key === "/") {
+        e.preventDefault();
+        setSearch(true);
+        document.querySelector<HTMLInputElement>("#search input")?.focus(); // already open
+        return;
+      }
+      if (key === "Escape" && search) return setSearch(false);
       if (key === "Escape" && help) return setHelp(false);
 
       if (key === "ArrowDown" || key === "ArrowUp") {
@@ -146,7 +155,11 @@ export function useShortcuts() {
           if (allow) allow.click();
           else if (options.some((o) => /^yes\b/i.test(o.dataset.label ?? ""))) say("More than one way to allow: press the option's number");
           else if (options.length) say("This prompt has no Yes: press the option's number");
-          else if (ok) ok.click();
+          else if (ok) {
+            const ask = ok.dataset.confirm === "true" && ok.dataset.armed !== "true";
+            ok.click();
+            if (ask) say("Press a again to confirm");
+          }
           else if (card.dataset.ok === "true" && unfold(card)) say("Unfolded to show what Ok sends: press a again to send it");
           else say("Nothing to allow in this session");
           return;
@@ -204,9 +217,9 @@ export function useShortcuts() {
     }
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [help, say]);
+  }, [help, search, say]);
 
-  return { message, help, setHelp };
+  return { message, help, setHelp, search, setSearch };
 }
 
 /** The header button that shows the shortcuts. */
@@ -233,7 +246,7 @@ export function ShortcutsHelp() {
         {SHORTCUTS.map(([keys, what]) => (
           <div key={keys} className="contents">
             <dt className="text-right">
-              <kbd className="inline-block min-w-5 rounded border border-border bg-card px-1 text-center font-mono text-[11px] text-foreground">
+              <kbd className="inline-block min-w-5 rounded border border-border bg-card px-1 text-center font-mono text-[12px] text-foreground">
                 {keys}
               </kbd>
             </dt>
@@ -241,7 +254,7 @@ export function ShortcutsHelp() {
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-[11px] text-subtle-foreground">Keys act on the session that has focus. Click a card's arrow or press ↓ to pick one.</p>
+      <p className="mt-2 text-[12px] text-subtle-foreground">Keys act on the session that has focus. Click a card's arrow or press ↓ to pick one.</p>
     </section>
   );
 }

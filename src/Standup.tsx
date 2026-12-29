@@ -84,7 +84,7 @@ function ProjectStandup({ project: p, sessions, now }: { project: StandupProject
   const local = localWork(p);
   return (
     <section aria-label={p.name} className="min-w-0">
-      <h3 title={p.repo ?? p.key} className="truncate font-mono text-[11px] font-medium text-foreground">
+      <h3 title={p.repo ?? p.key} className="truncate font-mono text-[12px] font-medium text-foreground">
         {p.name}
       </h3>
       <Part name="Shipped">
@@ -161,7 +161,7 @@ function Part({ name, children }: { name: string; children: ReactNode[] }) {
   const hidden = children.length - SHOW;
   return (
     <div className="mt-1.5">
-      <h4 className="text-[11px] leading-4 text-subtle-foreground">{name}</h4>
+      <h4 className="text-[12px] leading-4 text-subtle-foreground">{name}</h4>
       <ul className="mt-0.5 flex flex-col gap-1">{all ? children : children.slice(0, SHOW)}</ul>
       {hidden > 0 && (
         <button
@@ -185,7 +185,7 @@ function Item({ icon, at, now, children }: { icon?: ReactNode; at?: number; now?
       </span>
       <div className="min-w-0">{children}</div>
       {at !== undefined && now !== undefined && (
-        <span title={fullTime(at)} className="font-mono text-[11px] whitespace-nowrap text-subtle-foreground tabular-nums">
+        <span title={fullTime(at)} className="font-mono text-[12px] whitespace-nowrap text-subtle-foreground tabular-nums">
           {when(at, now)}
         </span>
       )}
@@ -197,7 +197,7 @@ function Title({ title, url, number }: { title: string; url?: string; number?: n
   const body = (
     <>
       <span className="min-w-0 truncate">{title}</span>
-      {number && <span className="shrink-0 font-mono text-[11px] text-subtle-foreground tabular-nums">#{number}</span>}
+      {number && <span className="shrink-0 font-mono text-[12px] text-subtle-foreground tabular-nums">#{number}</span>}
     </>
   );
   const className = "flex min-w-0 items-baseline gap-1.5 text-foreground";

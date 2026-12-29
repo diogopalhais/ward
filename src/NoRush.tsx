@@ -46,7 +46,7 @@ function Item({ question: q, session: s, now }: { question: Question; session: S
     <li className="min-w-0 text-[12px] leading-[18px]">
       <p className="font-medium break-words text-foreground">{q.title}</p>
       {q.detail && <p className="mt-0.5 break-words text-muted-foreground">{q.detail}</p>}
-      <p title={`${s.projectName} · ${s.title}`} className="mt-0.5 truncate font-mono text-[11px] text-subtle-foreground tabular-nums">
+      <p title={`${s.projectName} · ${s.title}`} className="mt-0.5 truncate font-mono text-[12px] text-subtle-foreground tabular-nums">
         {duration(now - q.time)} ago · {s.projectName} · {s.title}
         {s.state === "ended" && " · ended"}
       </p>

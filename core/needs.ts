@@ -10,5 +10,8 @@ export type ShownState = SessionState | "asks";
 type State = Pick<Session, "state" | "asks">;
 export const shownState = (s: State): ShownState => (s.state === "idle" && s.asks ? "asks" : s.state);
 export const needsYou = (s: State) => s.state === "waiting" || shownState(s) === "asks";
+/** The sessions that need you, in the order to look at them: a prompt stops a session halfway, so those come first. Then the longest wait. */
+export const needing = <T extends State & Pick<Session, "stateSince">>(sessions: T[]) =>
+  sessions.filter(needsYou).sort((a, b) => Number(b.state === "waiting") - Number(a.state === "waiting") || a.stateSince - b.stateSince);
 /** What it asks, in Claude's words. */
 export const askedText = (s: Pick<Session, "waiting" | "asks">) => s.waiting?.text ?? s.asks;

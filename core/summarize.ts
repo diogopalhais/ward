@@ -17,18 +17,22 @@ export const SUMMARIZER_DIR = join(DATA_DIR, "summarizer");
 const CACHE = join(DATA_DIR, "summaries.json");
 const KEEP = 200; // cached summaries
 const RETRY_AFTER = 10 * 60_000; // after a failed call
+const MAX_ACTION = 28; // characters that fit on the button in a sidebar; a longer label is left out
 const MAX_INPUT = 12_000; // characters of the reply sent, from its end
 
 const SYSTEM = `You summarise the end of a coding agent's reply for a busy developer who decides, from a small side panel, whether to accept the next step the agent proposes.
-Return title: what accepting will do, as one plain sentence of at most 12 words, starting with a verb.
+The developer accepts by answering "yes" to the agent's closing question. Describe what the agent then does, such as "Run the full test suite", never the decision or the answer itself.
+Return title: what the agent will do, as one plain sentence of at most 12 words, starting with a verb.
 Return steps: at most 5 short items, each at most 10 words, naming the concrete changes or actions that will happen if accepted, most important first. Include a cost, risk or irreversible action if the reply mentions one.
+Return action: the title as a button label, 1 to 4 words, at most 26 characters, starting with a verb, such as "Commit and push".
+Return confirm: true only if accepting sends data off this computer, publishes, deploys, merges, or deletes something.
 Use only what the reply states. Never add a warning, a guess, a precondition or a fact the reply does not state, even when it seems likely. Fewer steps are better than an invented one.
 Plain text, no markdown.`;
 
 const SCHEMA = JSON.stringify({
   type: "object",
-  properties: { title: { type: "string" }, steps: { type: "array", items: { type: "string" } } },
-  required: ["title", "steps"],
+  properties: { title: { type: "string" }, steps: { type: "array", items: { type: "string" } }, action: { type: "string" }, confirm: { type: "boolean" } },
+  required: ["title", "steps", "action", "confirm"],
 });
 
 export class Summarizer {
@@ -128,5 +132,11 @@ export function toProposal(output: any): Proposal {
     throw new Error("The summary came back without a title and steps.");
   }
   const steps = data.steps.filter((s: unknown): s is string => typeof s === "string" && s.trim() !== "");
-  return { title: data.title.trim(), steps: steps.slice(0, 5).map((s: string) => s.trim()) };
+  const action = typeof data.action === "string" ? data.action.trim().replace(/[.…]+$/, "") : "";
+  return {
+    title: data.title.trim(),
+    steps: steps.slice(0, 5).map((s: string) => s.trim()),
+    ...(action && action.length <= MAX_ACTION && { action: action[0]!.toUpperCase() + action.slice(1) }),
+    ...(data.confirm === true && { confirm: true }),
+  };
 }

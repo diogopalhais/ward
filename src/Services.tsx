@@ -34,7 +34,7 @@ export function Services({ items, now }: { items: Service[]; now: number }) {
   const n = leftovers.length;
   return (
     <div className="pl-1">
-      <div className="mb-2 flex min-w-0 items-center gap-2 font-mono text-[11px] text-subtle-foreground tabular-nums">
+      <div className="mb-2 flex min-w-0 items-center gap-2 font-mono text-[12px] text-subtle-foreground tabular-nums">
         <p title={`${items.length} running${n ? `, ${n} of them outlived the session that started ${n === 1 ? "it" : "them"}` : ""}`} className="min-w-0 truncate">
           {items.length} running
           {n > 0 && <span className="text-status-waiting-foreground"> · {n} outlived {n === 1 ? "its session" : "their sessions"}</span>}
@@ -74,7 +74,7 @@ function ServiceRow({ service: s, now }: { service: Service; now: number }) {
         <p title={s.command} className="min-w-[3ch] truncate text-foreground">
           {s.name}
         </p>
-        <span className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums">
+        <span className="flex shrink-0 items-center gap-1.5 font-mono text-[12px] tabular-nums">
           {shown.map((port) => PHONE ? <OpenPort key={port} service={s} port={port} /> : (
             <LinkBadge key={port} href={`http://localhost:${port}`} title={`Open http://localhost:${port}`}>
               :{port}
@@ -89,13 +89,13 @@ function ServiceRow({ service: s, now }: { service: Service; now: number }) {
         {s.network && (
           <span
             title="Listens on every network interface, so other devices on your network can reach it"
-            className="shrink-0 font-mono text-[11px] text-subtle-foreground"
+            className="shrink-0 font-mono text-[12px] text-subtle-foreground"
           >
             network
           </span>
         )}
         <span className="flex-1" />
-        <span title={`Started ${fullTime(s.startedAt)}`} className="shrink-0 font-mono text-[11px] text-subtle-foreground tabular-nums">
+        <span title={`Started ${fullTime(s.startedAt)}`} className="shrink-0 font-mono text-[12px] text-subtle-foreground tabular-nums">
           {duration(now - s.startedAt)}
         </span>
         {s.stoppable && (
@@ -112,7 +112,7 @@ function ServiceRow({ service: s, now }: { service: Service; now: number }) {
       <Who starter={s.starter} />
       <How service={s} />
       {s.cwd && (
-        <p title={`${s.cwd}\nProcess ${s.pid}`} className="mt-0.5 truncate font-mono text-[11px] text-subtle-foreground">
+        <p title={`${s.cwd}\nProcess ${s.pid}`} className="mt-0.5 truncate font-mono text-[12px] text-subtle-foreground">
           {home(s.cwd)}
         </p>
       )}
@@ -164,7 +164,7 @@ function StopButton(props: { ids: string[]; label: string; confirm: string; titl
       aria-label={name ? (state === "armed" ? `Confirm: stop ${name}` : `Stop ${name}`) : undefined}
       title={title}
       className={cn(
-        "relative -my-1 inline-flex h-6 shrink-0 items-center gap-1 self-center rounded-md px-1.5 font-mono text-[11px] transition-[background-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "relative -my-1 inline-flex h-6 shrink-0 items-center gap-1 self-center rounded-md px-1.5 font-mono text-[12px] transition-[background-color,color] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
         state === "idle" ? "text-subtle-foreground hover:bg-foreground/5 hover:text-foreground" : "bg-destructive/10 text-destructive",
       )}
     >
@@ -180,7 +180,7 @@ function Who({ starter: st }: { starter: ServiceStarter }) {
   if (st.kind === "launchd") {
     return (
       <p title="Started by launchd, such as a login agent or a Homebrew service" className="truncate text-muted-foreground">
-        launchd <span className="font-mono text-[11px]">{st.label}</span>
+        launchd <span className="font-mono text-[12px]">{st.label}</span>
       </p>
     );
   }
@@ -230,7 +230,7 @@ function How({ service: s }: { service: Service }) {
     return (
       <p
         title={lost ? `${ran}\n\nThe call that started it is not in the session's transcript any more.` : ran}
-        className="mt-0.5 truncate font-mono text-[11px] text-subtle-foreground"
+        className="mt-0.5 truncate font-mono text-[12px] text-subtle-foreground"
       >
         {lost ? "call not found · " : "ran · "}
         <span className="text-muted-foreground">{ran}</span>
@@ -251,7 +251,7 @@ function How({ service: s }: { service: Service }) {
       : undefined;
   const title = [call.description, why, call.command].filter(Boolean).join("\n\n");
   return (
-    <p title={title} className="mt-0.5 truncate font-mono text-[11px] text-subtle-foreground">
+    <p title={title} className="mt-0.5 truncate font-mono text-[12px] text-subtle-foreground">
       {label} · <span className="text-muted-foreground">{call.excerpt ?? call.command}</span>
     </p>
   );
@@ -378,7 +378,7 @@ function ServiceChip({ service: s, shortcut }: { service: Service; shortcut: boo
     >
       <Server size={12} strokeWidth={2} aria-hidden className="shrink-0 self-center" />
       <span className="min-w-0 truncate">{s.name}</span>
-      <span className="shrink-0 font-mono text-[11px] tabular-nums">
+      <span className="shrink-0 font-mono text-[12px] tabular-nums">
         :{port}
         {others.length > 0 && <span className="text-subtle-foreground"> +{others.length}</span>}
       </span>

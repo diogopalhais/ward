@@ -28,7 +28,7 @@ export function PhoneTabs({ tab, onTab, waiting, questions }: { tab: PhoneTab; o
           <Icon size={16} strokeWidth={2} aria-hidden className={cn(tab === id && "text-primary")} />
           {label}
           {n > 0 && (
-            <span className={cn("font-mono text-[11px] tabular-nums", hot ? "text-status-waiting-foreground" : "text-subtle-foreground")}>
+            <span className={cn("font-mono text-[12px] tabular-nums", hot ? "text-status-waiting-foreground" : "text-subtle-foreground")}>
               {n}
               <span className="sr-only"> {what}</span>
             </span>

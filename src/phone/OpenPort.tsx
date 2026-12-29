@@ -11,7 +11,7 @@ export function OpenPort({ service: s, port, label }: { service: Service; port: 
   const text = (
     <>
       {label && <span className="min-w-0 truncate">{label}</span>}
-      <span className="shrink-0 font-mono text-[11px] tabular-nums">:{port}</span>
+      <span className="shrink-0 font-mono text-[12px] tabular-nums">:{port}</span>
     </>
   );
   if (!demo && !s.phonePorts?.includes(port)) {

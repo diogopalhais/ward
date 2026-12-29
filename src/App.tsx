@@ -7,7 +7,7 @@ import { LinkBadge } from "@/components/link-badge/link-badge";
 import { StatusBadge } from "@/components/status-badge/status-badge";
 import { ToolCallChip } from "@/components/tool-call-chip/tool-call-chip";
 import { cn } from "@/lib/utils";
-import { askedText, needsYou, shownState } from "../core/needs.ts";
+import { askedText, needing, needsYou, shownState } from "../core/needs.ts";
 import { count, duration, fullTime, model, money, time, tokens } from "./format.ts";
 import { GlobalArea } from "./Global.tsx";
 import { hasRepoTab, ProjectRepo } from "./Repo.tsx";
@@ -26,11 +26,13 @@ import { Reports } from "./Reports.tsx";
 import { Changes } from "./Changes.tsx";
 import { DevButton, DevMarker, useInstance } from "./DevServer.tsx";
 import { ConnectNotice } from "./Connect.tsx";
-import { WorkFlow } from "./Flow.tsx";
-import { BranchesProvider, PullRequests as SessionPrs, useSessionPrs } from "./SessionPr.tsx";
+import { isFinished, WorkFlow } from "./Flow.tsx";
+import { BranchesProvider, useBranches, PullRequests as SessionPrs, useSessionPrs } from "./SessionPr.tsx";
 import { PlanCard } from "./Plan.tsx";
 import { JobPanel } from "./Job.tsx";
 import { useSnapshot } from "./useSnapshot.ts";
+import { NeedsList, waitLabel } from "./NeedsList.tsx";
+import { SearchPanel } from "./Search.tsx";
 import { REPO_TAB, REVEAL, reveal } from "./reveal.ts";
 import { Services, SessionServices, SessionServicesProvider } from "./Services.tsx";
 import { ShortcutMessage, ShortcutsButton, ShortcutsHelp, useShortcuts } from "./Keyboard.tsx";
@@ -129,11 +131,12 @@ export function App() {
       {macAlerts && snapshot && <MacAlertsPanel sound={snapshot.sound} notify={snapshot.notify} />}
       {PHONE && alerts.open && <AlertsPanel alerts={alerts} />}
       {keys.help && <ShortcutsHelp />}
+      {keys.search && !PHONE && <SearchPanel sessions={sessions} onClose={() => keys.setSearch(false)} />}
       </header>
 
       {snapshot && !PHONE && <ConnectNotice connection={snapshot.connection} demo={demo} />}
 
-      {snapshot && (!PHONE || tab === "overview") && <GlobalArea snapshot={snapshot} now={now} demo={demo} />}
+      {snapshot && (!PHONE || tab === "overview") && <GlobalArea snapshot={snapshot} now={now} demo={demo} searching={keys.search} onSearch={() => keys.setSearch(!keys.search)} />}
 
       {connection === "lost" && (
         <p role="status" className="mx-4 mt-3 rounded-md bg-status-waiting-surface px-3 py-2 text-[12px] text-status-waiting-foreground">
@@ -149,6 +152,8 @@ export function App() {
             <p className="mt-1 text-subtle-foreground">No sessions run. They show here as soon as Claude Code starts in any terminal.</p>
           </div>
         )}
+
+        <NeedsList sessions={sessions} now={now} />
 
         {/* Projects in columns wide enough for a 600 px session card: see useColumns and planLanes. */}
         <Family.Provider value={family}>
@@ -317,7 +322,9 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
   const mine = projectServices(project, all, services);
   const leftover = mine.filter((sv) => sv.stoppable && sv.starter.kind === "agent" && !sv.starter.alive).length;
   const bodyId = `p-body-${project.key}`;
-  const isQuiet = (s: Session) => s.state === "idle" && !s.asks && now - s.stateSince > QUIET_AFTER && withChildren(s, family).length === 1;
+  const branches = useBranches();
+  const isQuiet = (s: Session) =>
+    s.state === "idle" && !s.asks && now - s.stateSince > (isFinished(s, branches) ? FINISHED_AFTER : QUIET_AFTER) && withChildren(s, family).length === 1;
   const active = rows.filter((s) => !isQuiet(s));
   const quiet = rows.filter(isQuiet);
   const [quietOpen, setQuietOpen] = useOpen(`ward.fold.quiet.${project.key}`, false);
@@ -331,6 +338,7 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
       if (all.some((s) => s.key === (e as CustomEvent<string>).detail)) {
         setOpen(true);
         setTab("agents");
+        if (quiet.some((s) => s.key === (e as CustomEvent<string>).detail)) setQuietOpen(true);
       }
     };
     const repo = (e: Event) => {
@@ -369,7 +377,7 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
           aria-controls={bodyId}
           title={project.key}
           onClick={() => setOpen(!open)}
-          className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1 py-0.5 text-left font-mono text-[11px] text-muted-foreground transition-[color,background-color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+          className="group flex min-w-0 flex-1 items-center gap-1.5 rounded-md min-h-6 px-1 py-0.5 text-left font-mono text-[12px] text-muted-foreground transition-[color,background-color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         >
           <ChevronRight
             size={12}
@@ -477,8 +485,10 @@ function ProjectSection(props: { project: Project; rows: Session[]; prs: PullReq
 
 /** Idle longer than this, a session folds into the project's quiet list. */
 const QUIET_AFTER = 60 * 60_000;
+/** Sooner when all its work is merged, or pushed to the default branch. */
+const FINISHED_AFTER = 10 * 60_000;
 
-/** Idle sessions you have not touched for an hour, folded into one line under the project. */
+/** Idle sessions that are finished or that you have not touched for an hour, folded into one line under the project. */
 function QuietSessions(props: { open: boolean; onOpenChange: (open: boolean) => void; sessions: Session[]; children: React.ReactNode }) {
   const { open, onOpenChange, sessions, children } = props;
   const n = sessions.length;
@@ -503,7 +513,7 @@ function QuietSessions(props: { open: boolean; onOpenChange: (open: boolean) => 
         </span>
         <span className="min-w-0 truncate">
           {n} quiet {n === 1 ? "session" : "sessions"}
-          <span className="text-subtle-foreground"> · idle over an hour</span>
+          <span className="text-subtle-foreground"> · finished, or idle over an hour</span>
         </span>
       </button>
       {open && <div className="mt-1">{children}</div>}
@@ -519,14 +529,17 @@ function QuietSessions(props: { open: boolean; onOpenChange: (open: boolean) => 
  * the session asks and for how long; clicking it opens its card.
  */
 function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
-  const waiting = sessions.filter(needsYou).sort((a, b) => a.stateSince - b.stateSince);
+  const waiting = needing(sessions);
   const ref = useRef<HTMLElement>(null);
   const [room, setRoom] = useState(Infinity);
   const any = waiting.length > 0;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setRoom(el.clientWidth);
+    const measure = () => {
+      setRoom(el.clientWidth);
+      el.style.setProperty("--from", `${el.getBoundingClientRect().left}px`); // the hover card ends at the window's edge
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -565,7 +578,7 @@ function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
                   >
                     <Creature hash={s.key} pose="waiting" size={14} still />
                     <span className="min-w-0 flex-1 truncate text-foreground">{s.title}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-status-waiting-foreground tabular-nums">
+                    <span className="shrink-0 font-mono text-[12px] text-status-waiting-foreground tabular-nums">
                       {duration(now - s.stateSince)}
                     </span>
                   </button>
@@ -578,7 +591,7 @@ function NeedsYou({ sessions, now }: { sessions: Session[]; now: number }) {
             type="button"
             onClick={() => PHONE && reveal(hidden[0]!.key)}
             aria-label={`${hidden.length} more ${hidden.length === 1 ? "session waits" : "sessions wait"} on you`}
-            className="h-6 shrink-0 rounded-md px-1.5 font-mono text-[11px] text-status-waiting-foreground tabular-nums transition-[background-color] hover:bg-status-waiting/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            className="h-6 shrink-0 rounded-md px-1.5 font-mono text-[12px] text-status-waiting-foreground tabular-nums transition-[background-color] hover:bg-status-waiting/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
           >
             +{hidden.length}
           </button>
@@ -594,10 +607,10 @@ function WaitingInfo({ session: s, now }: { session: Session; now: number }) {
     <div aria-hidden className="flex flex-col gap-1 px-1.5 py-1">
       <div className="flex items-baseline gap-2">
         <span className="min-w-0 flex-1 truncate font-medium text-foreground">{s.title}</span>
-        <span className="shrink-0 font-mono text-[11px] text-status-waiting-foreground tabular-nums">{duration(now - s.stateSince)}</span>
+        <span className="shrink-0 font-mono text-[12px] text-status-waiting-foreground tabular-nums">{duration(now - s.stateSince)}</span>
       </div>
       <p className="line-clamp-3 text-muted-foreground">
-        <span className="mr-1.5 font-mono text-[11px] text-status-waiting-foreground">{waitLabel(s)}</span>
+        <span className="mr-1.5 font-mono text-[12px] text-status-waiting-foreground">{waitLabel(s)}</span>
         {askedText(s)}
       </p>
     </div>
@@ -616,7 +629,7 @@ function Hover({ card, children }: { card: ReactNode; children: ReactNode }) {
     <div className="group/hover shrink-0">
       {children}
       <div className="invisible absolute top-full left-0 z-50 pt-1.5 opacity-0 transition-[opacity,visibility] duration-150 group-focus-within/hover:visible group-focus-within/hover:opacity-100 group-hover/hover:visible group-hover/hover:opacity-100 motion-reduce:transition-none">
-        <div className="w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-card p-1 text-[12px] shadow-lg">{card}</div>
+        <div className="w-72 max-w-[calc(100vw-var(--from,1rem)-1rem)] rounded-lg border border-border bg-card p-1 text-[12px] shadow-lg">{card}</div>
       </div>
     </div>
   );
@@ -751,7 +764,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
               <X size={14} strokeWidth={2} aria-hidden />
             </button>
           ) : (
-            <span title={`Started ${fullTime(s.activeSince)}`} className="shrink-0 font-mono text-[11px] text-subtle-foreground tabular-nums">
+            <span title={`Started ${fullTime(s.activeSince)}`} className="shrink-0 font-mono text-[12px] text-subtle-foreground tabular-nums">
               {duration(now - s.activeSince)}
             </span>
           )}
@@ -882,7 +895,7 @@ function Asks({ session: s }: { session: Session }) {
         <p
           tabIndex={0}
           aria-label="What it asks"
-          className={cn("max-h-56 overflow-y-auto break-words whitespace-pre-wrap", s.waiting?.kind === "permission" && "rounded-md border border-border bg-card px-2 py-1.5 font-mono text-[11px] leading-4")}
+          className={cn("max-h-56 overflow-y-auto break-words whitespace-pre-wrap", s.waiting?.kind === "permission" && "rounded-md border border-border bg-card px-2 py-1.5 font-mono text-[12px] leading-4")}
         >
           {text}
         </p>
@@ -912,7 +925,7 @@ function Summary({ session: s }: { session: Session }) {
   return (
     <p title={title} className={cn("mt-1 text-[12px] leading-[18px] text-foreground", PHONE ? "line-clamp-6 break-words" : "line-clamp-2")}>
       {summary.recap && (
-        <span className="mr-1.5 font-mono text-[11px] text-subtle-foreground tabular-nums">recap {summary.at && time(summary.at)}</span>
+        <span className="mr-1.5 font-mono text-[12px] text-subtle-foreground tabular-nums">recap {summary.at && time(summary.at)}</span>
       )}
       {summary.text}
     </p>
@@ -936,7 +949,7 @@ function ModeBadge({ mode }: { mode?: string }) {
     <span
       title={m.title}
       className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 font-mono text-[11px]",
+        "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 font-mono text-[12px]",
         m.warn ? "bg-destructive/12 text-destructive" : "bg-foreground/[0.07] text-muted-foreground",
       )}
     >
@@ -960,16 +973,16 @@ function Detail({ session: s }: { session: Session }) {
   let text = "";
   if (s.waiting?.kind === "job") {
     return (
-      <p className="min-w-0 flex-1 truncate font-mono text-[11px] text-status-waiting-foreground">
-        {WAIT_LABEL.job}
+      <p className="min-w-0 flex-1 truncate font-mono text-[12px] text-status-waiting-foreground">
+        {waitLabel(s)}
       </p>
     );
   }
   if (s.waiting) {
-    if (PHONE) return <p className="min-w-0 flex-1 font-mono text-[11px] text-status-waiting-foreground">{WAIT_LABEL[s.waiting.kind]}</p>; // Asks has the text
+    if (PHONE) return <p className="min-w-0 flex-1 font-mono text-[12px] text-status-waiting-foreground">{waitLabel(s)}</p>; // Asks has the text
     return (
       <p title={s.waiting.text} className="min-w-0 flex-1 truncate text-[12px] text-foreground">
-        <span className="mr-1.5 font-mono text-[11px] text-status-waiting-foreground">{WAIT_LABEL[s.waiting.kind]}</span>
+        <span className="mr-1.5 font-mono text-[12px] text-status-waiting-foreground">{waitLabel(s)}</span>
         {s.waiting.text}
       </p>
     );
@@ -986,16 +999,6 @@ function Detail({ session: s }: { session: Session }) {
     </p>
   );
 }
-
-const waitLabel = (s: Session) => (s.waiting ? WAIT_LABEL[s.waiting.kind] : s.asks ? "asks" : "waiting");
-
-const WAIT_LABEL: Record<NonNullable<Session["waiting"]>["kind"], string> = {
-  permission: "permission",
-  question: "question",
-  plan: "plan",
-  job: "needs you",
-};
-
 
 /** The open PR you wrote for this session's branch, if any. */
 function prFor(s: Session, projectRepo: string | undefined, prs: PullRequest[] | undefined) {
@@ -1028,14 +1031,17 @@ function Meta({ session: s, pr }: { session: Session; pr?: PullRequest }) {
     { text: where ?? "" },
   ].filter((p) => p.text);
   if (high) parts.unshift(...parts.splice(1, 1)); // the warning first, so truncation never hides it
+  // The work line above names a branch in another folder. "HEAD" is what Claude Code says in a folder with no branch.
+  const elsewhere = !!s.work?.length && !s.work.some((w) => w.own && (w.edited || w.ahead));
+  const branch = elsewhere || s.branch === "HEAD" ? undefined : s.branch;
   const rest = parts.map((p) => p.text).join(" · ");
-  if (!s.branch && !rest) return null;
+  if (!branch && !rest) return null;
   return (
-    <p className="mt-1 flex min-w-0 items-center gap-2 font-mono text-[11px] text-subtle-foreground">
-      {s.branch && (
-        <span title={s.branch} className="inline-flex min-w-0 max-w-[45%] shrink-0 items-center gap-1">
+    <p className="mt-1 flex min-w-0 items-center gap-2 font-mono text-[12px] text-subtle-foreground">
+      {branch && (
+        <span title={branch} className="inline-flex min-w-0 max-w-[45%] shrink-0 items-center gap-1">
           <GitBranch size={12} strokeWidth={1.75} aria-hidden className="shrink-0" />
-          <span className="truncate">{s.branch}</span>
+          <span className="truncate">{branch}</span>
         </span>
       )}
       {pr && (
@@ -1050,7 +1056,7 @@ function Meta({ session: s, pr }: { session: Session; pr?: PullRequest }) {
       )}
       {rest && (
         <span title={rest} className="min-w-0 truncate tabular-nums">
-          {s.branch && "· "}
+          {branch && "· "}
           {parts.map((p, i) => (
             <span key={i} title={p.title} className={cn(p.warn && "text-status-waiting-foreground")}>
               {i > 0 && " · "}

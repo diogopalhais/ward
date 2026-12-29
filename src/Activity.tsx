@@ -27,11 +27,11 @@ export function RunningAgents({ sessionKey, agents, now }: { sessionKey: string;
           ) : (
             <span aria-hidden className="neon-status-breathe mx-[3px] size-1.5 shrink-0 self-center bg-current text-status-working" />
           )}
-          <span className="shrink-0 font-mono text-[11px] text-subtle-foreground">{a.type ?? KIND[a.kind]}</span>
+          <span className="shrink-0 font-mono text-[12px] text-subtle-foreground">{a.type ?? KIND[a.kind]}</span>
           <span title={a.label} className="min-w-0 flex-1 truncate text-muted-foreground">
             {a.label}
           </span>
-          <span className="shrink-0 font-mono text-[11px] text-subtle-foreground tabular-nums">{duration(now - a.started)}</span>
+          <span className="shrink-0 font-mono text-[12px] text-subtle-foreground tabular-nums">{duration(now - a.started)}</span>
         </li>
       ))}
     </ul>
@@ -70,7 +70,7 @@ export function ActivityPanel({
     <ChainOfThought open={open} onOpenChange={setOpen} className="mt-2">
       <ChainOfThoughtHeader className="pointer-events-auto w-full">
         <span className="shrink-0">Activity</span>
-        <span className="min-w-0 truncate font-mono text-[11px] text-subtle-foreground tabular-nums">{summary}</span>
+        <span className="min-w-0 truncate font-mono text-[12px] text-subtle-foreground tabular-nums">{summary}</span>
       </ChainOfThoughtHeader>
       <ChainOfThoughtContent list={false}>
         <div className="flex flex-col gap-3 pb-1">
@@ -102,12 +102,12 @@ export function ActivityPanel({
               <ul className="flex flex-col gap-0.5">
                 {[...waits].reverse().map((w) => (
                   <li key={`${w.since}-${w.kind}`} className="flex min-w-0 items-baseline gap-2 text-[12px]">
-                    <span className="shrink-0 font-mono text-[11px] text-subtle-foreground tabular-nums">{time(w.since)}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{w.kind}</span>
+                    <span className="shrink-0 font-mono text-[12px] text-subtle-foreground tabular-nums">{time(w.since)}</span>
+                    <span className="shrink-0 font-mono text-[12px] text-muted-foreground">{w.kind}</span>
                     <span title={w.text} className="min-w-0 flex-1 truncate text-muted-foreground">
                       {w.text}
                     </span>
-                    <span className={`shrink-0 font-mono text-[11px] tabular-nums ${w.until ? "text-subtle-foreground" : "text-status-waiting-foreground"}`}>
+                    <span className={`shrink-0 font-mono text-[12px] tabular-nums ${w.until ? "text-subtle-foreground" : "text-status-waiting-foreground"}`}>
                       {duration((w.until ?? now) - w.since)}
                     </span>
                   </li>
@@ -118,7 +118,7 @@ export function ActivityPanel({
 
           {(skills.length > 0 || tools.length > 0) && (
             <Section title="Skills and tools">
-              <p className="font-mono text-[11px] leading-[18px] text-muted-foreground tabular-nums">
+              <p className="font-mono text-[12px] leading-[18px] text-muted-foreground tabular-nums">
                 {skills.map(([name, n]) => (
                   <span key={name} className="mr-3 inline-block text-foreground">
                     {name}
@@ -142,7 +142,7 @@ export function ActivityPanel({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-1 font-mono text-[11px] text-subtle-foreground">{title}</h3>
+      <h3 className="mb-1 font-mono text-[12px] text-subtle-foreground">{title}</h3>
       {children}
     </section>
   );
@@ -168,7 +168,7 @@ function TurnStep({ turn, active }: { turn: Turn; active: boolean }) {
     >
       {groups.length > 0 && (
         <ul className="mt-1 flex flex-col">
-          {hidden > 0 && <li className="font-mono text-[11px] text-subtle-foreground">{hidden} earlier…</li>}
+          {hidden > 0 && <li className="font-mono text-[12px] text-subtle-foreground">{hidden} earlier…</li>}
           {groups.slice(-SHOW_GROUPS).map((g) => (
             <li key={g.id} className="min-w-0">
               <ToolCallChip name={g.name} detail={g.detail} state={g.state} className="max-w-full" />

@@ -152,7 +152,7 @@ export function PhonePanel({ now }: { now: number }) {
                           <p className="mt-1 font-mono text-[18px] leading-6 tracking-wider text-foreground select-text">{code.text}</p>
                           <p className="tabular-nums">It pairs one phone and expires in {duration(code.until - now)}.</p>
                           <p className="mt-1 text-subtle-foreground">The address opens only on devices with Tailscale on, so usually not on this Mac:</p>
-                          <p className="font-mono text-[11px] break-all text-subtle-foreground select-text">{node.url}</p>
+                          <p className="font-mono text-[12px] break-all text-subtle-foreground select-text">{node.url}</p>
                         </>
                       ) : (
                         <>
@@ -234,7 +234,7 @@ function Step({ n, title, state, note, children }: { n: number; title: string; s
       <span
         aria-hidden
         className={cn(
-          "grid size-[18px] place-items-center rounded-full border font-mono text-[11px] leading-none",
+          "grid size-[18px] place-items-center rounded-full border font-mono text-[12px] leading-none",
           state === "done" && "border-transparent text-status-working",
           state === "now" && "border-primary text-primary",
           state === "later" && "border-border text-subtle-foreground",

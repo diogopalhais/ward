@@ -74,7 +74,7 @@ function FolderList({ title, folders, now, onDone }: { title: string; folders: R
   if (!folders.length) return null;
   return (
     <section aria-label={title}>
-      <h3 className="font-mono text-[11px] text-subtle-foreground">{title}</h3>
+      <h3 className="font-mono text-[12px] text-subtle-foreground">{title}</h3>
       <ul className="flex flex-col">
         {folders.map((f) => (
           <li key={f.path}>
@@ -88,8 +88,8 @@ function FolderList({ title, folders, now, onDone }: { title: string; folders: R
               className="-mx-1.5 grid w-[calc(100%+0.75rem)] min-w-0 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 rounded-md px-1.5 py-1 text-left transition-[background-color] hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
               <span className="min-w-0 truncate text-[12px] text-foreground">{f.name}</span>
-              <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{ago(now - f.lastUsed)}</span>
-              <span className="col-span-2 min-w-0 truncate font-mono text-[11px] text-subtle-foreground">{home(f.path)}</span>
+              <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{ago(now - f.lastUsed)}</span>
+              <span className="col-span-2 min-w-0 truncate font-mono text-[12px] text-subtle-foreground">{home(f.path)}</span>
             </button>
           </li>
         ))}

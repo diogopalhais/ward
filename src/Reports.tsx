@@ -30,7 +30,7 @@ export function Reports({ sessionKey, reports }: { sessionKey: string; reports: 
     <ChainOfThought open={open} onOpenChange={setOpen} className="mt-2">
       <ChainOfThoughtHeader className="pointer-events-auto w-full">
         <span className="shrink-0">Reported</span>
-        <span className="min-w-0 truncate font-mono text-[11px] text-subtle-foreground tabular-nums">
+        <span className="min-w-0 truncate font-mono text-[12px] text-subtle-foreground tabular-nums">
           {counts.map(([k, n]) => `${n} ${n === 1 ? KIND[k].label : KIND[k].plural}`).join(" · ")}
         </span>
       </ChainOfThoughtHeader>
@@ -47,13 +47,13 @@ export function Reports({ sessionKey, reports }: { sessionKey: string; reports: 
                   className={cn("mt-[2px]", alert ? "text-destructive" : "text-subtle-foreground")}
                 />
                 <p className="min-w-0 break-words text-foreground">
-                  <span className={cn("mr-1.5 font-mono text-[11px]", alert ? "text-destructive" : "text-muted-foreground")}>
+                  <span className={cn("mr-1.5 font-mono text-[12px]", alert ? "text-destructive" : "text-muted-foreground")}>
                     {label}
                   </span>
                   {r.title}
                   {r.causedBy && <span className="text-muted-foreground"> · {CAUSE[r.causedBy]}</span>}
                 </p>
-                <span className="font-mono text-[11px] text-subtle-foreground tabular-nums">{time(r.time)}</span>
+                <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{time(r.time)}</span>
                 {r.detail && <p className="col-start-2 col-end-4 mt-0.5 break-words text-muted-foreground">{r.detail}</p>}
               </li>
             );
@@ -63,7 +63,7 @@ export function Reports({ sessionKey, reports }: { sessionKey: string; reports: 
           <button
             type="button"
             onClick={() => setAll(!all)}
-            className="pointer-events-auto relative rounded-sm font-mono text-[11px] text-muted-foreground transition-[color] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="pointer-events-auto relative rounded-sm font-mono text-[12px] text-muted-foreground transition-[color] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {all ? "Show fewer" : `Show all ${reports.length}`}
           </button>
