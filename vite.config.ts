@@ -13,7 +13,7 @@ import { DATA_DIR } from "./core/data-dir.ts";
 import { Alerts } from "./core/phone/alerts.ts";
 import { Devices } from "./core/phone/devices.ts";
 import { listen, phoneServer } from "./core/phone/server.ts";
-import { serve, tailscaleState } from "./core/phone/tailscale.ts";
+import { PhoneNode } from "./core/phone/node.ts";
 import { pickEditor } from "./core/editor.ts";
 import { loadPorts } from "./core/ports.ts";
 import { githubAccounts } from "./core/repo.ts";
@@ -142,6 +142,8 @@ function ward(): Plugin {
       const devices = new Devices(join(DATA_DIR, IS_MAIN ? "phone.json" : "phone-dev.json"));
       const alerts = new Alerts(devices, (key) => watcher.snapshot().sessions.find((s) => s.key === key));
       const phones = phoneServer({ devices, actions: watcher, dir: join(server.config.root, "phone") });
+      const node = new PhoneNode(PHONE_PORT, join(DATA_DIR, IS_MAIN ? "tailscale" : "tailscale-dev"), IS_MAIN ? "ward" : "ward-dev");
+      node.start();
       let closePhones = () => {};
       let closed = false;
       void devices.load().then(() => {
@@ -151,6 +153,7 @@ function ward(): Plugin {
         closed = true;
         watcher.stop();
         alerts.stop();
+        node.close();
         closePhones();
       });
 
@@ -402,13 +405,15 @@ function ward(): Plugin {
       // The phone panel in the window: GET says how far the setup is, POST changes one part of it.
       server.middlewares.use("/api/phone", (req, res) => {
         const state = async () => ({
-          tailscale: await tailscaleState(PHONE_PORT),
+          node: await node.state(),
           code: devices.currentCode(),
           details: devices.details,
           devices: devices.list.map(({ id, name, addedAt, seenAt, push }) => ({ id, name, addedAt, seenAt, alerts: !!push })),
         });
         const change = async (body: any) => {
-          if (body?.action === "serve" && typeof body.on === "boolean") return serve(PHONE_PORT, body.on);
+          if (body?.action === "setup") return node.setup();
+          if (body?.action === "cancel") return node.cancel();
+          if (body?.action === "off") return node.off();
           if (body?.action === "pair") return void devices.newCode();
           if (body?.action === "remove" && typeof body.id === "string") return devices.remove(body.id);
           if (body?.action === "details" && typeof body.on === "boolean") return devices.setDetails(body.on);

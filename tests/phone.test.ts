@@ -1,5 +1,6 @@
 // Run: pnpm test. Checks who may use the phone page, what they may do and what they see.
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { mkdtemp, readFile, stat } from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
@@ -11,7 +12,7 @@ import { turnId } from "../core/outbox.ts";
 import { Alerts, ALERT_AFTER_MS, alertText, readSubscription } from "../core/phone/alerts.ts";
 import { CODE_MS, Devices } from "../core/phone/devices.ts";
 import { phoneServer } from "../core/phone/server.ts";
-import { servedAt } from "../core/phone/tailscale.ts";
+import { readStatus, sandboxRules, servedAt } from "../core/phone/node.ts";
 import { phoneView } from "../core/phone/view.ts";
 import type { Session, Snapshot } from "../core/types.ts";
 
@@ -109,6 +110,31 @@ test("the address is found in Tailscale's serve state by its port", () => {
   assert.equal(servedAt(JSON.stringify({ ...config, AllowFunnel: { "mac.x.ts.net:29276": true } }), 29276).public, true);
   assert.deepEqual(servedAt("{}", 29276), {});
   assert.deepEqual(servedAt("no config", 29276), {});
+});
+
+test("Tailscale's status: the page to sign in on, the account, and only your own phones", () => {
+  assert.deepEqual(readStatus('{"BackendState":"NeedsLogin","AuthURL":"https://login.tailscale.com/a/x","Self":{}}'), { state: "NeedsLogin", link: "https://login.tailscale.com/a/x", account: undefined, phone: undefined });
+  const status = (peer: object) => readStatus(JSON.stringify({ BackendState: "Running", AuthURL: "", Self: { UserID: 1 }, User: { 1: { LoginName: "me@example.com" } }, Peer: { k: peer } }));
+  assert.deepEqual(status({ OS: "iOS", UserID: 1, Online: true }), { state: "Running", link: undefined, account: "me@example.com", phone: "on" });
+  assert.equal(status({ OS: "iOS", UserID: 1, Online: false })!.phone, "off", "signed in, but Tailscale is off on it");
+  assert.equal(status({ OS: "iOS", UserID: 2, Online: true })!.phone, undefined);
+  assert.equal(status({ OS: "macOS", UserID: 1, Online: true })!.phone, undefined);
+  assert.equal(readStatus("failed to connect"), undefined);
+});
+
+test("the node's sandbox reaches the phone page and no other port of this Mac", { skip: process.platform !== "darwin" }, async () => {
+  const open = async () => {
+    const s = http.createServer((_q, r) => r.end("reached"));
+    await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+    return { port: (s.address() as AddressInfo).port, close: () => (s.close(), s.closeAllConnections()) };
+  };
+  const [phone, main] = [await open(), await open()];
+  const get = (port: number) =>
+    new Promise<string>((r) => execFile("/usr/bin/sandbox-exec", ["-p", sandboxRules(phone.port), "/usr/bin/curl", "-s", "-m", "3", `http://127.0.0.1:${port}/`], (_e, out) => r(out)));
+  assert.equal(await get(phone.port), "reached");
+  assert.equal(await get(main.port), "");
+  phone.close();
+  main.close();
 });
 
 // The server itself, as a phone reaches it.
