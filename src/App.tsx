@@ -1020,11 +1020,9 @@ function Meta({ session: s, pr }: { session: Session; pr?: PullRequest }) {
       : s.contextTokens
         ? `${tokens(s.contextTokens)} context`
         : undefined;
-  const lines = s.linesAdded || s.linesRemoved ? `+${count(s.linesAdded ?? 0)} −${count(s.linesRemoved ?? 0)}` : undefined;
   const parts: { text: string; warn?: boolean; title?: string }[] = [
     { text: model(s.model) ?? "" },
     { text: context ?? "", warn: high, title: high ? "Claude Code compacts the conversation on its own soon" : undefined },
-    { text: lines ?? "", title: "Lines added and removed in this session" },
     { text: s.cost != null ? money(s.cost) : "" },
     { text: s.job?.tokens ? `${tokens(s.job.tokens)} tokens` : "", title: "Tokens the job has used" },
     { text: where ?? "" },

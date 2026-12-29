@@ -11,6 +11,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { setCommits, uncommittedLines } from "./diff.ts";
 import { commitsSince, commonDir, gitState, repoRoot, type GitState } from "./git.ts";
+import { linesOf } from "./lines.ts";
 import { ownerOf } from "./owner.ts";
 import type { OtherSession, ShellRun } from "./shell.ts";
 import type { FileChanges } from "./types.ts";
@@ -116,11 +117,13 @@ export async function fileChanges(cwd: string, edited: Set<string>, shell: Shell
   await markCopies(files, own, since, now);
   const rank = (f: { uncommitted: boolean; pushed?: boolean }) => (f.uncommitted ? 0 : f.pushed ? 2 : 1);
   files.sort((a, b) => rank(a) - rank(b)); // the work still to do is never cut
+  const rest = files.slice(MAX_LIST);
   return {
     ahead,
     unpushedIn: unpushedIn.length ? unpushedIn : undefined,
     edited: files.slice(0, MAX_LIST),
-    more: files.length > MAX_LIST ? files.length - MAX_LIST : undefined,
+    more: rest.length || undefined,
+    moreLines: rest.length ? linesOf({ edited: rest }) : undefined,
   };
 }
 

@@ -1,4 +1,5 @@
 import { count } from "./format.ts";
+import { linesOf } from "../core/lines.ts";
 import type { FileChanges, Session } from "../core/types.ts";
 import { ChainOfThought, ChainOfThoughtContent, ChainOfThoughtHeader } from "@/components/chain-of-thought/chain-of-thought";
 import { act } from "./Actions.tsx";
@@ -11,8 +12,7 @@ import { FileTree } from "@/components/file-tree/file-tree";
 export function changesSummary(files: FileChanges) {
   const listed = files.edited.filter((f) => !f.copy);
   const uncommitted = files.edited.filter((f) => f.uncommitted).length;
-  const sum = (of: (f: (typeof listed)[number]) => number | undefined) => listed.reduce((n, f) => n + (of(f) ?? 0), 0);
-  const [added, removed] = [sum((f) => f.added), sum((f) => f.removed)];
+  const { added, removed } = linesOf(files);
   return [
     `${listed.length + (files.more ?? 0)} edited`,
     uncommitted > 0 && `${uncommitted} uncommitted`,
