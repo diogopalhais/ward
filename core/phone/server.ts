@@ -25,6 +25,7 @@ export interface PhoneActions {
   answer(key: string, kind: "ok" | "reply", text: string, seen: string): void;
   undo(key: string, id: string): void;
   sendNow(key: string, id: string): Promise<void>;
+  notNow(key: string, seen: string): Promise<void>;
   interrupt(key: string): Promise<void>; // stops the turn, like Esc
   answerQuestion(key: string, id: string, text: string, force?: boolean): void;
   reopenQuestion(key: string, id: string): void;
@@ -83,6 +84,7 @@ async function act(actions: PhoneActions, key: string, body: any) {
   if (action === "answerQuestion" && typeof id === "string" && typeof text === "string") return actions.answerQuestion(key, id, text.slice(0, 20_000), body.force === true);
   if (action === "reopenQuestion" && typeof id === "string") return actions.reopenQuestion(key, id);
   if (action === "dismissQuestion" && typeof id === "string") return actions.dismissQuestion(key, id);
+  if (action === "notNow" && typeof seen === "string") return actions.notNow(key, seen);
   if (action === "stop") return actions.interrupt(key);
   throw new Refused(400, "A phone cannot do that.");
 }

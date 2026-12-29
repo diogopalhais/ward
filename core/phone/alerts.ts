@@ -3,6 +3,7 @@
 // encrypted so that only the phone can read it.
 
 import { sendNotification, type PushSubscription } from "web-push";
+import { askedText, needsYou } from "../needs.ts";
 import type { Session } from "../types.ts";
 import type { Devices } from "./devices.ts";
 
@@ -22,9 +23,9 @@ export function readSubscription(body: any): PushSubscription {
 }
 
 /** What the alert says. Without details, it shows on a lock screen only that a project needs you. */
-export function alertText(s: Pick<Session, "key" | "projectName" | "title" | "waiting">, details: boolean) {
+export function alertText(s: Pick<Session, "key" | "projectName" | "title" | "waiting" | "asks">, details: boolean) {
   if (!details) return { key: s.key, title: s.projectName, body: "A session needs you" };
-  const text = s.waiting?.text ?? "Needs you";
+  const text = askedText(s) ?? "Needs you";
   return { key: s.key, title: `${s.projectName}: ${s.title}`.slice(0, 120), body: text.length > 300 ? `${text.slice(0, 299)}…` : text };
 }
 
@@ -38,7 +39,7 @@ export class Alerts {
     this.find = find;
   }
 
-  /** A session started waiting: alert the phones if it still waits on the same thing a little later. */
+  /** A session started to need you: alert the phones if it still does a little later. */
   waiting(session: Session) {
     const { key } = session;
     clearTimeout(this.timers.get(key));
@@ -48,7 +49,7 @@ export class Alerts {
       setTimeout(() => {
         this.timers.delete(key);
         const now = this.find(key);
-        if (now?.state !== "waiting" || now.outgoing) return;
+        if (!now || !needsYou(now) || now.outgoing) return;
         void this.send(alertText(now, this.devices.details));
       }, ALERT_AFTER_MS),
     );

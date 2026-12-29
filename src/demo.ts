@@ -265,6 +265,7 @@ export function demoSnapshot(): Snapshot {
       base({
         key: "c",
         title: "README rewrite",
+        asks: "Should I commit this on docs/readme and open a PR against main?",
         suggestion: "The install section is now four lines and every command runs. Should I commit this on docs/readme and open a PR against main, with screenshots of the README in light and dark?",
         terminal: "Rex",
         state: "idle",

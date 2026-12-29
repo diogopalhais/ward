@@ -20,7 +20,7 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 
 ### Each session
 
-- **Live state:** working, waiting, idle or in the background, with the tool it runs now. Sessions are grouped by project, in an order that does not change.
+- **Live state:** working, waiting, asking you something, idle or in the background, with the tool it runs now. Sessions are grouped by project, in an order that does not change.
 - **Progress:** the steps of its task list, its subagents and the sessions it started, and its recent activity.
 - **Changes:** every file it changed, also through shell commands and subagents, and how far each one got: uncommitted, not pushed or pushed. Click a file to open it in its default app; scripts and TypeScript open in your editor. Each file shows its lines added and removed, and a click on them shows the diff. This comes from git on your Mac, so a commit, a push or a missing remote never hides a change.
 - **Its pull request:** whether it can merge and what stops it, the checks that fail or still run, and the reviews, comments and unresolved threads. It follows the branch the session pushed, also in another repo or worktree.
@@ -39,7 +39,7 @@ Ward does three jobs: it shows the state of each session, it shows the state of 
 
 ### What needs you
 
-- A session that waits on you turns orange where it is, plays a sound and its creature waves at the top of the window: hover it to see what it asks, click it to open its card. The logo’s eye glows orange while anything waits, and closes when all is quiet.
+- A session that waits on you turns orange where it is, plays a sound and its creature waves at the top of the window: hover it to see what it asks, click it to open its card. The logo’s eye glows orange while anything waits, and closes when all is quiet. A session whose last reply ends with a question counts too: answer it, or set it aside with **Not now**.
 
 ### Act from the window
 

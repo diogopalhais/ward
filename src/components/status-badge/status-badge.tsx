@@ -3,12 +3,12 @@
 
 import type { ComponentProps } from "react";
 
-import type { SessionState } from "../../../core/types.ts";
+import type { ShownState } from "../../../core/needs.ts";
 import { cn } from "@/lib/utils";
 
 export type StatusBadgeProps = Omit<ComponentProps<"span">, "children"> & {
   /** State of the session. */
-  status: SessionState;
+  status: ShownState;
   /** Override the default status text. */
   label?: string;
   /** Shown after the label, dimmer, such as "2m". */
@@ -19,10 +19,11 @@ export type StatusBadgeProps = Omit<ComponentProps<"span">, "children"> & {
  * The shared status vocabulary: a square dot and a quiet
  * mono word. Colour lives in the dot. Working breathes: a
  * slow inhale and exhale, never a blink, still under reduced
- * motion. Waiting is the one state that also darkens its word,
- * because it is the one that needs you.
+ * motion. Waiting and "asks you" also darken their words,
+ * because they are the ones that need you.
  * ───────────────────────────────────────────────────────── */
-const STATUS_LABEL: Record<SessionState, string> = {
+const STATUS_LABEL: Record<ShownState, string> = {
+  asks: "asks you",
   working: "working",
   waiting: "waiting",
   idle: "idle",
@@ -31,7 +32,8 @@ const STATUS_LABEL: Record<SessionState, string> = {
   unknown: "unknown",
 };
 
-const STATUS_DOT: Record<SessionState, string> = {
+const STATUS_DOT: Record<ShownState, string> = {
+  asks: "bg-status-waiting",
   working: "neon-status-breathe bg-current text-status-working",
   waiting: "bg-status-waiting",
   idle: "bg-status-idle",
@@ -45,7 +47,7 @@ export const StatusBadge = ({ className, label, since, status, ...props }: Statu
     className={cn(
       // A badge is a filled label with no border: a border means a control you can press.
       "inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-foreground/[0.07] px-1.5 py-px font-mono text-[11px] text-muted-foreground tabular-nums",
-      status === "waiting" && "bg-status-waiting/15 text-status-waiting-foreground",
+      (status === "waiting" || status === "asks") && "bg-status-waiting/15 text-status-waiting-foreground",
       className,
     )}
     data-slot="status-badge"

@@ -230,6 +230,23 @@ export function CloseButton({ session: s, onError }: { session: Session; onError
   );
 }
 
+/** Sets Claude's question aside: the session is idle again until its next reply. */
+export function NotNowButton({ session: s, className, onError }: { session: Session; className?: string; onError: (m: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        const error = await act(s.key, { action: "notNow", seen: turnId(s) });
+        if (error) onError(error);
+      }}
+      title="Set this question aside. The session no longer counts as one that needs you, until Claude's next reply."
+      className={cn("pointer-events-auto relative inline-flex h-6 shrink-0 items-center rounded-md border border-border px-1.5 text-[12px] text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring", className)}
+    >
+      Not now
+    </button>
+  );
+}
+
 /** A field to send the next message to an idle session. */
 export function ReplyBox({ session: s, draft = "", onError, onClose }: { session: Session; draft?: string; onError: (m: string) => void; onClose: () => void }) {
   const [text, setText] = useState(draft);
@@ -412,6 +429,7 @@ export function Suggestion({
             Reply
           </button>
         )}
+        {s.asks && <NotNowButton session={s} className="h-7 px-2.5" onError={onError} />}
       </div>
     </div>
   );
