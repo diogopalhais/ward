@@ -19,7 +19,7 @@ import { PhoneTabs, type PhoneTab } from "./phone/tabs.tsx";
 import { AlertsButton as MacAlertsButton, AlertsPanel as MacAlertsPanel } from "./Alerts.tsx";
 import { AlertsButton, AlertsPanel, useAlerts, useAlertTarget } from "./phone/alerts.tsx";
 import { PHONE } from "./phone/on.ts";
-import { CloseButton, CompactButton, NotNowButton, MenuChoices, OutgoingAnswer, ReplyBox, ReplyButton, StopButton, Suggestion } from "./Actions.tsx";
+import { CloseButton, CompactButton, NotNowButton, MenuChoices, OutgoingAnswer, ReplyBox, ReplyButton, ResumeButton, StopButton, Suggestion } from "./Actions.tsx";
 import { ActivityPanel, RunningAgents } from "./Activity.tsx";
 import { Progress, useOpen } from "./Progress.tsx";
 import { Reports } from "./Reports.tsx";
@@ -767,6 +767,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
           {idle && !PHONE && contextHigh(s) && <CompactButton session={s} onError={fail} />}
           {idle && !s.asks && !s.suggestion && (!s.plan || PHONE) && !replying && <ReplyButton onClick={reply} />}
           {idle && !PHONE && <CloseButton session={s} onError={fail} />}
+          {ended && !PHONE && s.kind !== "bg" && s.transcriptFound && <ResumeButton sessionId={s.sessionId} title={s.title} onError={fail} />}
           {ended && !PHONE && (
             <button
               type="button"

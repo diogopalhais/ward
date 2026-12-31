@@ -24,6 +24,7 @@ import { SetAside } from "./set-aside.ts";
 import { closingQuestion, firstSentence, suggestion } from "./suggest.ts";
 import { SUMMARIZER_DIR, Summarizer } from "./summarize.ts";
 import { fileChanges } from "./files.ts";
+import { resume } from "./resume.ts";
 import { runInTab } from "./launch.ts";
 import { localRun } from "./run-local.ts";
 import { runningApp } from "./running.ts";
@@ -465,6 +466,19 @@ export class Watcher {
     }
   }
 
+  /** Opens an ended session again in a new tab. Its old card goes when the new one is there. */
+  async resume(sessionId: string) {
+    if ([...this.tracked.values()].some(({ session: s }) => s.sessionId === sessionId && s.state !== "ended")) throw new Error("This agent runs already.");
+    if (Date.now() - (this.started.get(sessionId) ?? 0) < 15_000) throw new Error("It is starting. Look at its terminal tab.");
+    this.started.set(sessionId, Date.now());
+    try {
+      await resume(sessionId);
+    } catch (error) {
+      this.started.delete(sessionId);
+      throw error;
+    }
+  }
+
   /** Presses Esc in a working session, which stops its turn. */
   async interrupt(key: string) {
     const s = this.actionable(key);
@@ -718,6 +732,7 @@ export class Watcher {
     // A process that left the registry, or died, has ended. It stays until
     // dismissed or until the day ends.
     const today = startOfToday();
+    const running = new Set([...seen].map((key) => this.tracked.get(key)!.session.sessionId)); // one you resumed has a new card
     for (const [key, t] of this.tracked) {
       const s = t.session;
       if (!seen.has(key) && s.state !== "ended" && this.closing.delete(key)) {
@@ -734,7 +749,7 @@ export class Watcher {
         s.waiting = undefined;
         s.parentKey = undefined; // an ended session stands alone
       }
-      if (s.state === "ended" && (s.endedAt ?? now) < today) this.tracked.delete(key);
+      if (s.state === "ended" && ((s.endedAt ?? now) < today || (s.pid && running.has(s.sessionId)))) this.tracked.delete(key);
     }
   }
 

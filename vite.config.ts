@@ -400,6 +400,27 @@ function ward(): Plugin {
           );
       });
 
+      // An agent that has ended, opened again in a new iTerm tab.
+      server.middlewares.use("/api/resume", (req, res) => {
+        if (!allowed(req)) {
+          res.statusCode = 403;
+          return res.end();
+        }
+        readJson(req)
+          .then((body) => watcher.resume(String((body as { sessionId?: unknown })?.sessionId ?? "")))
+          .then(
+            () => {
+              res.statusCode = 204;
+              res.end();
+            },
+            (error: Error) => {
+              res.statusCode = 409;
+              res.setHeader("Content-Type", "text/plain; charset=utf-8");
+              res.end(error.message);
+            },
+          );
+      });
+
       // The folders you used Claude Code in lately, for the header's "New session" list.
       server.middlewares.use("/api/recent-folders", (req, res) => {
         if (req.method !== "GET") {
