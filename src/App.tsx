@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { askedText, needing, needsYou, shownState } from "../core/needs.ts";
 import { count, duration, fullTime, model, money, time, tokens } from "./format.ts";
 import { GlobalArea } from "./Global.tsx";
+import { UpdateButton, UpdatePanel, useNewBuild } from "./Update.tsx";
 import { hasRepoTab, ProjectRepo } from "./Repo.tsx";
 import { ChecksIcon, prStats } from "./Prs.tsx";
 import { useStored } from "./useStored.ts";
@@ -51,6 +52,8 @@ export function App() {
   const [starting, setStarting] = useState(false);
   const [phone, setPhone] = useState(false);
   const [macAlerts, setMacAlerts] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  useNewBuild(snapshot?.build);
   const dev = useInstance(demo || PHONE);
   const alerts = useAlerts();
   const [tab, setTab] = useState<PhoneTab>("sessions"); // on a phone, the totals and panels have a tab of their own
@@ -121,6 +124,7 @@ export function App() {
             <AlertsButton alerts={alerts} />
           ) : (
             <>
+              {snapshot?.update && <UpdateButton update={snapshot.update} open={updating} onToggle={() => setUpdating(!updating)} />}
               {dev && !dev.dev && <DevButton />}
               <NewSessionHeaderButton open={starting} onToggle={() => setStarting(!starting)} />
               <PhoneButton open={phone} onToggle={() => setPhone(!phone)} />
@@ -131,6 +135,7 @@ export function App() {
         </div>
       </div>
       {starting && <NewSessionPanel now={now} onDone={() => setStarting(false)} />}
+      {updating && snapshot?.update && <UpdatePanel update={snapshot.update} />}
       {phone && <PhonePanel now={now} />}
       {macAlerts && snapshot && <MacAlertsPanel sound={snapshot.sound} notify={snapshot.notify} caps={snapshot.caps} />}
       {PHONE && alerts.open && <AlertsPanel alerts={alerts} />}

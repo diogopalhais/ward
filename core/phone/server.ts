@@ -127,7 +127,7 @@ export function phoneServer({ devices, actions, pages, services }: {
     const send = () => {
       // A phone that stopped reading gets the newest state once it reads again.
       if (!next || res.writableLength + (br?.writableLength ?? 0) > 1_000_000) return;
-      const { now, sound: _sound, notify: _notify, caps: _caps, connection: _connection, ...all } = next; // the Mac's own settings stay there
+      const { now, sound: _sound, notify: _notify, caps: _caps, update: _update, connection: _connection, ...all } = next; // the Mac's own settings stay there
       next = undefined;
       const rest = { ...all, services: (all.services ?? []).map((s) => ({ ...s, phonePorts: openPorts(s, services.ward) })) };
       const shape = JSON.stringify(rest);

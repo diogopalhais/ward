@@ -34,9 +34,9 @@ if [[ "${1:-}" == "--uninstall" ]]; then
 fi
 
 # The agent does not get your shell's PATH. Give it the folders of the programs
-# the server runs: node, claude (Ok summaries), gh (PRs), git, plus the system ones.
+# the server runs: node, claude (Ok summaries), gh (PRs), git, pnpm (updates), plus the system ones.
 folders=()
-for cmd in node claude gh git; do
+for cmd in node claude gh git pnpm; do
   found="$(command -v "$cmd" || true)"
   if [[ -z "$found" ]]; then
     [[ "$cmd" == node ]] && { echo "node is not on PATH: install it first." >&2; exit 1; }
@@ -59,7 +59,7 @@ cat > "$PLIST" <<PLIST
   <key>ProgramArguments</key>
   <array>
     <string>$node</string>
-    <string>$REPO/node_modules/vite/bin/vite.js</string>
+    <string>$REPO/bin/ward-server.mjs</string>
   </array>
   <key>WorkingDirectory</key><string>$REPO</string>
   <key>EnvironmentVariables</key>

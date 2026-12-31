@@ -39,7 +39,7 @@ import { ServiceScanner, type FoundService } from "./services.ts";
 import { exitChoice, inputFree, inputText, parseMenu, pickOption, typeOption, pressKeys, readScreen, typeText } from "./screen.ts";
 import { ancestorIn, focus, forget, terminalOf } from "./terminal.ts";
 import { TranscriptReader } from "./transcript.ts";
-import type { Caps, Connection, Job, NotifyOn, Project, Service, Session, SessionState, Snapshot } from "./types.ts";
+import type { Caps, Connection, Job, NotifyOn, Project, Service, Session, SessionState, Snapshot, UpdateState } from "./types.ts";
 
 const run = promisify(execFile);
 const CLAUDE = join(homedir(), ".claude");
@@ -128,6 +128,8 @@ export class Watcher {
   sound = true;
   notify: NotifyOn = { needsYou: false, finished: false };
   caps: Caps = {};
+  newer?: UpdateState;
+  build?: string;
   private capsChanged = false; // new limits: the agents already over them are no news
   /** An agent passed a limit you set. */
   onCap?: (session: Session, what: keyof Caps) => void;
@@ -538,6 +540,11 @@ export class Watcher {
     void this.tick();
   }
 
+  setUpdate(state: UpdateState | undefined) {
+    this.newer = state;
+    this.emit(true);
+  }
+
   setSound(on: boolean) {
     this.sound = on;
     this.emit(true);
@@ -584,6 +591,8 @@ export class Watcher {
       sound: this.sound,
       notify: this.notify,
       caps: this.caps,
+      update: this.newer,
+      build: this.build,
       connection: this.connection,
       prs: this.github.state,
       branches: this.branchPrs.state,

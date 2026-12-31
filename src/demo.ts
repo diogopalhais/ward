@@ -89,6 +89,14 @@ export function demoSnapshot(): Snapshot {
     sound: true,
     notify: { needsYou: true, finished: false },
     caps: { cost: 3 },
+    // ?demo&update shows a newer Ward on GitHub; &update=blocked and &update=failed, one that cannot start or did not work.
+    update: new URLSearchParams(location.search).has("update")
+      ? {
+          changes: ["Tabs in their own row above the totals", "Resume an ended agent from its card or from Standup", "Limits for what an agent may cost and how long it may work without a stop"], more: 0, app: true,
+          blocked: location.search.includes("update=blocked") ? "Ward's folder has changes that are not committed. Commit them first." : undefined,
+          error: location.search.includes("update=failed") ? "It stopped at “Building”. The log, ~/Library/Logs/ward.log, says why." : undefined,
+        }
+      : undefined,
     // ?demo&connect shows the notice for a Claude Code that is not connected.
     connection: new URLSearchParams(location.search).has("connect") ? { hooks: false, statusLine: "none" } : { hooks: true, statusLine: "ward" },
     limits: { fiveHour: { percent: 34, resetsAt: now + 2 * 3600_000 }, week: { percent: 82, resetsAt: now + 3 * 86400_000 } },

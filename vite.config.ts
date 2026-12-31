@@ -6,7 +6,7 @@ import type { IncomingMessage } from "node:http";
 import net from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Plugin, type PreviewServer, type ViteDevServer } from "vite";
 import { devState, switchDev } from "./core/dev-branch.ts";
 import { connect } from "./core/connect.ts";
 import { DATA_DIR } from "./core/data-dir.ts";
@@ -25,6 +25,8 @@ import { githubAccounts } from "./core/repo.ts";
 import { newSession, recentFolders } from "./core/launch.ts";
 import { loadSettings, saveSettings } from "./core/settings.ts";
 import { standup } from "./core/standup.ts";
+import { pageStamp } from "./core/page.ts";
+import { Updater } from "./core/update.ts";
 import { Watcher } from "./core/watcher.ts";
 
 /** Reads a JSON body of at most 1 MB. */
@@ -128,12 +130,16 @@ function currentBranch(root: string): Promise<string> {
   );
 }
 
-// Runs the watcher inside the dev server and streams snapshots to the window
+// Runs the watcher inside the server and streams snapshots to the window
 // with server-sent events. The browser, iTerm's Toolbelt and Ward's own app (core/mac/window.swift) show the same page.
 function ward(): Plugin {
   return {
     name: "ward-api",
-    configureServer(server) {
+    configureServer: serve, // the dev server, and `pnpm dev`: the page follows the files
+    configurePreviewServer: serve, // the main server: the built page, see bin/ward-server.mjs
+  };
+
+  function serve(server: ViteDevServer | PreviewServer) {
       const watcher = new Watcher();
       void loadSettings().then((settings) => {
         watcher.setSound(settings.sound);
@@ -168,7 +174,12 @@ function ward(): Plugin {
       const devices = new Devices(join(DATA_DIR, IS_MAIN ? "phone.json" : "phone-dev.json"));
       const alerts = new Alerts(devices, (key) => watcher.snapshot().sessions.find((s) => s.key === key));
       const build = new PhoneBuild(server.config.root);
-      server.watcher.on("all", (_event, path) => build.changed(path));
+      if ("watcher" in server) server.watcher.on("all", (_event, path) => build.changed(path));
+      else void pageStamp(server.config.root).then((stamp) => (watcher.build = stamp && `${stamp.commit}-${stamp.at}`));
+
+      // New versions of Ward, for the main server only: scripts/dev.sh changes what the dev one runs.
+      const updater = new Updater(server.config.root, () => watcher.setUpdate(updater.state));
+      if (IS_MAIN) void updater.start();
       const node = new PhoneNode(PHONE_PORT, join(DATA_DIR, IS_MAIN ? "tailscale" : "tailscale-dev"), IS_MAIN ? "ward" : "ward-dev");
       node.start();
       const wardPorts = Object.values(PORTS);
@@ -208,6 +219,7 @@ function ward(): Plugin {
       });
       server.httpServer?.once("close", () => {
         closed = true;
+        updater.stop();
         watcher.stop();
         alerts.stop();
         clearInterval(tidy);
@@ -489,6 +501,25 @@ function ward(): Plugin {
           }, fail);
       });
 
+      // Updates Ward and restarts it. The page follows the steps in the stream.
+      server.middlewares.use("/api/update", (req, res) => {
+        if (!allowed(req)) {
+          res.statusCode = 403;
+          return res.end();
+        }
+        (IS_MAIN ? updater.update() : Promise.reject(new Error("Only the main Ward updates itself."))).then(
+          () => {
+            res.statusCode = 202;
+            res.end();
+          },
+          (error: Error) => {
+            res.statusCode = 409;
+            res.setHeader("Content-Type", "text/plain; charset=utf-8");
+            res.end(error.message);
+          },
+        );
+      });
+
       // Adds Ward's hooks and status line to Claude Code's settings, from the notice's button.
       server.middlewares.use("/api/connect", (req, res) => {
         if (!allowed(req)) {
@@ -591,6 +622,7 @@ function ward(): Plugin {
         }
         void watcher.github.refresh(true);
         void watcher.branchPrs.refresh(true);
+        if (IS_MAIN) updater.look();
         res.statusCode = 204;
         res.end();
       });
@@ -680,20 +712,23 @@ function ward(): Plugin {
         res.statusCode = 204;
         res.end();
       });
-    },
-  };
+  }
 }
+
+const listenOn = {
+  port: PORT,
+  strictPort: true,
+  host: "127.0.0.1",
+  // Vite lets every page on localhost read its answers. Here they hold your sessions, diffs and pairing codes.
+  cors: false,
+};
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), ward()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   // A fixed port: the Toolbelt, the hooks and the status line all look for the one in ports.env, so a busy
   // port must fail, not move. scripts/dev.sh runs a second server on the dev port (WARD_PORT).
-  server: {
-    port: PORT,
-    strictPort: true,
-    host: "127.0.0.1",
-    // Vite lets every page on localhost read its answers. Here they hold your sessions, diffs and pairing codes.
-    cors: false,
-  },
+  server: listenOn,
+  preview: listenOn,
+  build: { outDir: "dist/app", chunkSizeWarningLimit: 2000 },
 });
