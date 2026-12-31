@@ -1,4 +1,4 @@
-import { CornerDownLeft, LogOut, MessageSquare, Shrink, Square } from "lucide-react";
+import { CornerDownLeft, LogOut, MessageSquare, RotateCcw, Shrink, Square } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { isFreeText, promptId, turnId } from "../core/outbox.ts";
 import { toSync } from "../core/sync.ts";
@@ -211,7 +211,7 @@ export function CloseButton({ session: s, onError }: { session: Session; onError
     ahead > 0 && `${ahead} unpushed ${ahead === 1 ? "commit" : "commits"}`,
   ].filter(Boolean);
   const title = [
-    "Close this agent: run /exit, which also stops its background tasks. The tab stays open at its shell, and claude --resume opens the conversation again.",
+    "Close this agent: run /exit, which also stops its background tasks. The tab stays open at its shell. To open it again, use Resume in Standup.",
     stops.length > 0 && `Stops the ${stops.length === 1 ? "service" : "services"} it started: ${stops.join(", ")}.`,
     stays.length > 0 && `Stays as it is: ${stays.join("; ")}.`,
   ]
@@ -323,6 +323,33 @@ export function ReplyButton({ full, onClick }: { full?: boolean; onClick: () => 
     >
       <MessageSquare size={11} strokeWidth={2} aria-hidden />
       <CornerLabel full={full}>Reply</CornerLabel>
+    </button>
+  );
+}
+
+/** Opens an ended session again, with its whole conversation, in a new iTerm tab. */
+export function ResumeButton({ sessionId, title, onError }: { sessionId: string; title: string; onError: (m: string) => void }) {
+  const [state, setState] = useState<"idle" | "opening" | "opened">("idle");
+  async function click() {
+    if (state !== "idle") return;
+    setState("opening");
+    const res = demo
+      ? undefined
+      : await fetch("/api/resume", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId }) }).catch(() => undefined);
+    if (demo || res?.ok) return setState("opened");
+    setState("idle");
+    onError((res && (await res.text())) || "Could not reach the Ward server.");
+  }
+  return (
+    <button
+      type="button"
+      onClick={click}
+      aria-label={state === "idle" ? `Resume ${title}` : undefined}
+      title="Open this agent again, with its conversation, in a new iTerm tab"
+      className="pointer-events-auto relative inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-1.5 text-[12px] text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+    >
+      <RotateCcw size={11} strokeWidth={2} aria-hidden />
+      <CornerLabel full={state !== "idle"}>{state === "idle" ? "Resume" : state === "opening" ? "Opening…" : "Opened in iTerm"}</CornerLabel>
     </button>
   );
 }

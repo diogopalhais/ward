@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 import { demoStandup } from "./demo.ts";
 import { fullTime, time } from "./format.ts";
 import { note } from "./Keyboard.tsx";
+import { ResumeButton } from "./Actions.tsx";
+import { PHONE } from "./phone/on.ts";
 import { reveal } from "./reveal.ts";
 
 /** Asked for when the page loads, when the panel opens, and then every minute while it is open (every 10 when not). */
@@ -81,6 +83,7 @@ export function StandupPanel({ data, error, sessions, now }: { data?: Standup; e
 }
 
 function ProjectStandup({ project: p, sessions, now }: { project: StandupProject; sessions: Session[]; now: number }) {
+  const [failed, setFailed] = useState<{ id: string; text: string }>();
   const local = localWork(p);
   return (
     <section aria-label={p.name} className="min-w-0">
@@ -126,8 +129,16 @@ function ProjectStandup({ project: p, sessions, now }: { project: StandupProject
                   {x.title}
                 </button>
               ) : (
-                <span title={x.title} className="block truncate text-foreground">
-                  {x.title}
+                <span className="flex min-w-0 items-center gap-2">
+                  <span title={x.title} className="min-w-0 truncate text-foreground">
+                    {x.title}
+                  </span>
+                  {!PHONE && <ResumeButton sessionId={x.id} title={x.title} onError={(text) => setFailed({ id: x.id, text })} />}
+                </span>
+              )}
+              {!live && failed?.id === x.id && (
+                <span role="status" className="block text-status-waiting-foreground">
+                  {failed.text}
                 </span>
               )}
               {x.text && (
