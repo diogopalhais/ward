@@ -69,7 +69,8 @@ export function demoSnapshot(): Snapshot {
     mine: true, draft: false, changesRequested: false, checks: [{ name: "lint", state: "passed" }], comments: [], commentCount: 0, ...over,
   });
   // One idle session for each step of the way to a merge, on its own project.
-  const steps: { title: string; work: Partial<RepoWork>[]; status?: BranchStatus; planned?: boolean }[] = [
+  // ?demo&short leaves them out, for screenshots.
+  const steps: { title: string; work: Partial<RepoWork>[]; status?: BranchStatus; planned?: boolean }[] = new URLSearchParams(location.search).has("short") ? [] : [
     { title: "Commit, on main", work: [{ branch: "main", head: "x", sha: "x", edited: 3, uncommitted: 3 }], planned: true },
     { title: "Push", work: [{ branch: "step/push", head: "x", edited: 88, ahead: 5 }], planned: true },
     { title: "Behind the remote", work: [{ branch: "step/behind", head: "x", sha: "y", edited: 2, ahead: 1, behind: 3 }] },
