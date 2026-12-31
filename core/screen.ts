@@ -89,7 +89,7 @@ export function parseMenu(screen: string): Menu | undefined {
       break;
     }
   }
-  return { question, options, selected };
+  return { question, options, selected, ...(/tab to amend/i.test(lines[hint]!) && { amend: true }) };
 }
 
 /** The text in Claude Code's input box, or undefined when the box is not on the screen. */
@@ -162,7 +162,8 @@ export async function pressKeys(terminal: Terminal, keys: Key[]) {
 /** Types text into the pane as one paste, so new lines do not send it early. */
 export async function typeText(terminal: Terminal, text: string, { paste = true } = {}) {
   // Pasted, so new lines stay in the message; typed, so a slash command opens its menu as it does for you.
-  const pasted = paste ? `\x1b[200~${text}\x1b[201~` : text;
+  // An escape code inside the text could end the paste early, and the rest would count as keys.
+  const pasted = paste ? `\x1b[200~${text.replace(/\x1b/g, "")}\x1b[201~` : text;
   if (terminal.app === "iTerm") {
     await run(await need(it2(), "it2"), ["session", "send", "--session", terminal.session, pasted], { timeout: 4000 });
     return;
@@ -194,20 +195,60 @@ export function sameMenu(a: Menu, b: Menu) {
   return JSON.stringify([a.question, a.options]) === JSON.stringify([b.question, b.options]);
 }
 
+/** How the functions below reach a pane; tests give their own. */
+const PANE = { read: readScreen, press: pressKeys, type: typeText, patience: 8000 };
+
 /**
- * Picks option `index` of the menu on screen. A pane in the background can take
- * 4 seconds to show that the cursor moved, so Enter waits until the screen shows the cursor on that option:
- * pressed too early, it picks another one.
+ * Moves the cursor to option `index`. A pane in the background can take 4
+ * seconds to show that it moved, so this waits until the screen shows it there:
+ * a key pressed too early goes to another option.
  */
-export async function pickOption(terminal: Terminal, menu: Menu, index: number) {
-  await pressKeys(terminal, movesTo(menu, index));
-  for (const end = Date.now() + 8000; Date.now() < end; ) {
-    const now = parseMenu(await readScreen(terminal));
+async function moveTo(terminal: Terminal, menu: Menu, index: number, pane = PANE) {
+  await pane.press(terminal, movesTo(menu, index));
+  for (const end = Date.now() + pane.patience; Date.now() < end; ) {
+    const now = parseMenu(await pane.read(terminal));
     if (!now || !sameMenu(now, menu)) throw new Error("The prompt changed. Look at it again.");
-    if (now.selected === index) return pressKeys(terminal, ["enter"]);
+    if (now.selected === index) return;
     await new Promise((r) => setTimeout(r, 150));
   }
   throw new Error("The cursor did not move to that option. Answer in the terminal.");
+}
+
+/** Picks option `index` of the menu on screen. */
+export async function pickOption(terminal: Terminal, menu: Menu, index: number) {
+  await moveTo(terminal, menu, index);
+  await pressKeys(terminal, ["enter"]);
+}
+
+/** Whether option `index` now holds your text. Claude Code shows a long paste as "[Pasted text …]". */
+export function holds(menu: Menu | undefined, index: number, text: string) {
+  const flat = (s: string) => s.replace(/\s+/g, "");
+  const label = menu?.options[index]?.label ?? "";
+  const field = flat(label.replace(/^no, /i, ""));
+  return menu?.selected === index && (/^\[Pastedtext/i.test(field) || (!!field && flat(text).startsWith(field.slice(0, 20)) && !/^no$/i.test(label)));
+}
+
+/**
+ * Answers with your own words: a question's text option, or the No of a
+ * permission prompt, where Tab opens the field. Enter waits until the screen
+ * shows your text on that option.
+ */
+export async function typeOption(terminal: Terminal, menu: Menu, index: number, text: string, pane = PANE) {
+  await moveTo(terminal, menu, index, pane);
+  const until = async (ready: (now: Menu | undefined) => boolean, otherwise: string) => {
+    for (const end = Date.now() + pane.patience; Date.now() < end; ) {
+      if (ready(parseMenu(await pane.read(terminal)))) return;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    throw new Error(otherwise);
+  };
+  if (menu.amend) {
+    await pane.type(terminal, "\t", { paste: false });
+    await until((now) => now?.selected === index && /^no, and tell claude/i.test(now.options[index]?.label ?? ""), "The text field did not open. Answer in the terminal.");
+  }
+  await pane.type(terminal, text);
+  await until((now) => holds(now, index, text), "Your text did not show in the prompt. Look at the terminal.");
+  await pane.press(terminal, ["enter"]);
 }
 
 async function need(path: Promise<string | undefined>, name: string) {

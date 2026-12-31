@@ -5,7 +5,7 @@
 // Held answers live in memory only. When the server stops, they are gone: an
 // answer sent late could reach another prompt.
 
-import type { Outgoing, Session } from "./types.ts";
+import type { Menu, Outgoing, Session } from "./types.ts";
 
 export const HOLD_MS = 5000;
 
@@ -97,5 +97,11 @@ export function turnId(s: Pick<Session, "sessionId" | "outcomeAt">): string {
   return JSON.stringify([s.sessionId, s.outcomeAt]);
 }
 
-/** An option that opens a text field in the terminal: only the terminal can answer it. */
+/** Where your own words can go in an open prompt: a question's "Type something else", or the No of a permission. */
+export function typeAt(m: Pick<Menu, "options" | "amend">): number | undefined {
+  const i = m.options.findIndex((o) => /^type something/i.test(o.label) || (m.amend && /^no$/i.test(o.label)));
+  return i < 0 ? undefined : i;
+}
+
+/** An option that is a text field in the terminal: picking it alone answers nothing. */
 export const isFreeText = (label: string) => /^(type something|chat about this|other\b)/i.test(label);

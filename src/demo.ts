@@ -378,7 +378,7 @@ export function demoSnapshot(): Snapshot {
         waiting: { kind: "permission", text: "pnpm deploy --prod", since: now - 15_000 },
         menu: {
           question: "Do you want to proceed?",
-          selected: 0,
+          selected: 0, amend: true,
           options: [
             { label: "Yes" },
             { label: "Yes, and don't ask again for pnpm deploy commands in /Users/me/work/an-extremely-long-repository-name-for-testing-truncation" },
@@ -503,7 +503,7 @@ export function demoSnapshot(): Snapshot {
         branch: "fix/scrapbook-grid",
         stateSince: now - 8_000,
         waiting: { kind: "permission", text: "npx playwright test --project=phone", since: now - 8_000 },
-        menu: { question: "Do you want to proceed?", selected: 0, options: [{ label: "Yes" }, { label: "No" }] },
+        menu: { question: "Do you want to proceed?", selected: 0, amend: true, options: [{ label: "Yes" }, { label: "No" }] },
         outgoing: { id: "o1", kind: "choice", text: "Yes", state: "held", until: now + 5000 },
       }),
       base({ key: "a2", parentKey: "a", title: "Record the before and after video", state: "working", branch: "fix/scrapbook-grid",

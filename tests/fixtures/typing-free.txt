@@ -1,0 +1,46 @@
+
+ ▐▛███▛█   Claude Code v2.1.358
+▝▜██████▀  Haiku 5.5 with medium effort · Claude Team
+ ▝▝   ▝▝   /Users/me/projects/some-folder
+
+
+❯ Use the AskUserQuestion tool once to ask me: Which colour? with options Red and Blue. Then say which colour
+  I chose in one short sentence and stop.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Ask · Colour
+
+  Which colour?
+    1. Red
+       Choose red
+    2. Blue
+       Choose blue
+  ❯ 3. Type something else
+
+  ↑/↓ to navigate · enter to submit · ctrl+g to edit in Vim · esc to cancel

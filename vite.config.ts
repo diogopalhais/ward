@@ -179,6 +179,7 @@ function ward(): Plugin {
             void watcher.branchPrs.refresh(true);
           },
           choose: (...a) => watcher.choose(...a),
+          typeAnswer: (...a) => watcher.typeAnswer(...a),
           answer: (...a) => watcher.answer(...a),
           undo: (...a) => watcher.undo(...a),
           sendNow: (...a) => watcher.sendNow(...a),
@@ -593,6 +594,7 @@ function ward(): Plugin {
             if (body?.action === "answer" && (body.kind === "ok" || body.kind === "reply") && typeof body.text === "string" && typeof body.seen === "string") {
               return watcher.answer(key, body.kind, body.text.slice(0, 20_000), body.seen);
             }
+            if (body?.action === "type" && typeof body.text === "string" && typeof body.seen === "string") return watcher.typeAnswer(key, body.text.slice(0, 20_000), body.seen);
             if (body?.action === "undo" && typeof body.id === "string") return watcher.undo(key, body.id);
             if (body?.action === "sendNow" && typeof body.id === "string") return watcher.sendNow(key, body.id);
             if (body?.action === "reply" && typeof body.text === "string") return watcher.reply(key, body.text.slice(0, 20_000));

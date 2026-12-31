@@ -118,12 +118,13 @@ export interface Menu {
   question?: string;
   options: { label: string; detail?: string }[];
   selected: number; // where the cursor is
+  amend?: boolean; // its No takes text: what Claude should do instead
 }
 
 /** Your answer to a session, held a few seconds so you can undo it. See core/outbox.ts. */
 export interface Outgoing {
   id: string;
-  kind: "choice" | "ok" | "reply" | "question";
+  kind: "choice" | "typed" | "ok" | "reply" | "question"; // typed: text for a prompt that is open
   text: string; // the option's label, or the message
   state: "held" | "sending" | "failed";
   until: number; // when it is sent, on the server's clock

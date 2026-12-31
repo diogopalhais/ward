@@ -45,7 +45,7 @@ Ward does three jobs: it shows the state of each agent, it shows the state of ev
 
 ### Act from the window
 
-- **Answer:** allow or deny permission prompts, answer questions, reply, compact, stop, or jump to the agent's pane. When Claude asks to go ahead, the card shows what it will do, summarised by Claude Haiku, with a button that names it, such as “Commit and push”. When it sends, publishes, merges or deletes something, the button asks for a second click.
+- **Answer:** allow or deny permission prompts, answer questions with an option or your own words, refuse a command and say what to do instead, reply, compact, stop, or jump to the agent's pane. When Claude asks to go ahead, the card shows what it will do, summarised by Claude Haiku, with a button that names it, such as “Commit and push”. When it sends, publishes, merges or deletes something, the button asks for a second click.
 - **Undo:** Ward holds an answer, an Ok or a reply for 5 seconds before it sends it. Take it back with Undo or `u`, or press Send now. If the prompt changed in the meantime, Ward does not send it and says so.
 - **Start a plan:** when an agent has written a plan for you, its card shows the plan’s title and parts. Open it in your editor, ask for changes, or start it with one click.
 - **Take the next step:** each card shows how far the work is (Planned, Changed, Committed, Pushed, PR, Merged) and one button for what comes next: commit, push, create the PR, update the branch, fix the checks, address the comments, mark it ready, merge, clean up. A menu holds the other steps that apply. Each one sends Claude a prompt you can read first, and Claude follows the repo's own rules. A merge asks for a second click. Every repo or worktree the agent works in gets its own line.
@@ -113,7 +113,7 @@ Then tap **Turn on alerts** on the phone.
 
 If the address does not open on the phone, check that Tailscale is on there. The address does not open on the Mac itself, unless the Mac uses the Tailscale app.
 
-A code pairs one phone and lasts 10 minutes. The panel lists the paired phones, and **Remove** cuts one off at once. Your Mac must be awake, and the agent must run in iTerm or Rex. An answer that you type into a prompt still needs the Mac.
+A code pairs one phone and lasts 10 minutes. The panel lists the paired phones, and **Remove** cuts one off at once. Your Mac must be awake, and the agent must run in iTerm or Rex.
 
 **Dev servers on your phone:** tap a service's port to open it, such as `:5174`. It works away from home too, and the server needs no `--host`. Ward passes the requests to `localhost`, only from a browser that a paired phone opened, for 12 hours or until the service stops. A page that calls another `localhost` port itself does not reach it from the phone. Ward's own servers and Node's debugger never open.
 
