@@ -25,7 +25,7 @@ export function readSubscription(body: any): PushSubscription {
 const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 /** The first line of an alert: which agent it is about. */
-export const alertTitle = (s: Pick<Session, "title">, what: "needs you" | "finished") => `Agent “${cut(s.title, 80)}” ${what}`;
+export const alertTitle = (s: Pick<Session, "title">, what: string) => `Agent “${cut(s.title, 80)}” ${what}`;
 
 /** What the alert says: the agent and its project. What it asks shows only with details, because a lock screen is not private. */
 export function alertText(s: Pick<Session, "key" | "projectName" | "title" | "waiting" | "asks">, details: boolean) {

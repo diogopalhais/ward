@@ -2,16 +2,17 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { DATA_DIR } from "./data-dir.ts";
-import type { NotifyOn } from "./types.ts";
+import type { Caps, NotifyOn } from "./types.ts";
 
 export interface Settings {
   sound: boolean; // a short sound when a session starts waiting on you
   notify: NotifyOn; // notifications on this Mac; off until you turn them on, because macOS asks for permission
+  caps: Caps; // when an agent costs too much or works too long; empty until you set one
   editor?: string; // the app that opens files: a bundle id, "system" for the macOS default, or a command; the first editor installed when missing
 }
 
 const PATH = join(DATA_DIR, "settings.json");
-const DEFAULTS: Settings = { sound: true, notify: { needsYou: false, finished: false } };
+const DEFAULTS: Settings = { sound: true, notify: { needsYou: false, finished: false }, caps: {} };
 
 export async function loadSettings(): Promise<Settings> {
   try {

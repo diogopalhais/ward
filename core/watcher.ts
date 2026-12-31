@@ -25,6 +25,7 @@ import { closingQuestion, firstSentence, suggestion } from "./suggest.ts";
 import { SUMMARIZER_DIR, Summarizer } from "./summarize.ts";
 import { fileChanges } from "./files.ts";
 import { resume } from "./resume.ts";
+import { overCaps, passed } from "./caps.ts";
 import { runInTab } from "./launch.ts";
 import { localRun } from "./run-local.ts";
 import { runningApp } from "./running.ts";
@@ -38,7 +39,7 @@ import { ServiceScanner, type FoundService } from "./services.ts";
 import { exitChoice, inputFree, inputText, parseMenu, pickOption, typeOption, pressKeys, readScreen, typeText } from "./screen.ts";
 import { ancestorIn, focus, forget, terminalOf } from "./terminal.ts";
 import { TranscriptReader } from "./transcript.ts";
-import type { Connection, Job, NotifyOn, Project, Service, Session, SessionState, Snapshot } from "./types.ts";
+import type { Caps, Connection, Job, NotifyOn, Project, Service, Session, SessionState, Snapshot } from "./types.ts";
 
 const run = promisify(execFile);
 const CLAUDE = join(homedir(), ".claude");
@@ -126,6 +127,10 @@ export class Watcher {
   readonly ready = new Promise<void>((resolve) => (this.scanned = resolve));
   sound = true;
   notify: NotifyOn = { needsYou: false, finished: false };
+  caps: Caps = {};
+  private capsChanged = false; // new limits: the agents already over them are no news
+  /** An agent passed a limit you set. */
+  onCap?: (session: Session, what: keyof Caps) => void;
   /** Called when a session starts waiting on you. */
   onAlert?: (session: Session) => void;
   /** A turn ended, after this many ms of work. */
@@ -526,6 +531,13 @@ export class Watcher {
     this.emit(true);
   }
 
+  setCaps(caps: Caps) {
+    this.caps = caps;
+    this.capsChanged = true;
+    this.emit(true);
+    void this.tick();
+  }
+
   setSound(on: boolean) {
     this.sound = on;
     this.emit(true);
@@ -571,6 +583,7 @@ export class Watcher {
       now: Date.now(),
       sound: this.sound,
       notify: this.notify,
+      caps: this.caps,
       connection: this.connection,
       prs: this.github.state,
       branches: this.branchPrs.state,
@@ -693,6 +706,7 @@ export class Watcher {
   private async scan() {
     const now = Date.now();
     const seen = new Set<string>();
+    const newCaps = this.capsChanged; // set during this scan, they count from the next one
     this.jobs = await readJobs();
     let files: string[] = [];
     try {
@@ -716,6 +730,8 @@ export class Watcher {
       seen.add(key);
       await this.update(key, entry, now);
     }
+
+    if (newCaps) this.capsChanged = false;
 
     // Background jobs from today that have no live process still get a card:
     // a finished one shows its result, a blocked one waits on you.
@@ -912,6 +928,9 @@ export class Watcher {
       if (state === "waiting" && s.waiting) s.stateSince = s.waiting.since;
       s.state = state;
     }
+    const over = overCaps(s, this.caps, now);
+    if (!this.firstScan && !this.capsChanged) for (const what of passed(s.over, over)) this.onCap?.(s, what);
+    s.over = over;
     if (asksNow) this.onAlert?.(s);
     else if (worked && !this.firstScan) this.onFinish?.(s, worked);
   }

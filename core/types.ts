@@ -164,6 +164,7 @@ export interface Session {
   progress?: Progress;
   activity?: ActivityData;
   cost?: number; // US dollars, from the status line
+  over?: Caps; // the limits you set that it has passed
   linesAdded?: number; // from Claude Code, which misses shell commands and subagents: see core/lines.ts
   linesRemoved?: number;
   repo?: string; // owner/name on GitHub, from the status line
@@ -507,10 +508,17 @@ export interface NotifyOn {
   finished: boolean;
 }
 
+/** The limits you set for each agent: see core/caps.ts. */
+export interface Caps {
+  cost?: number; // US dollars, for the whole conversation
+  minutes?: number; // of work without a stop
+}
+
 export interface Snapshot {
   now: number;
   sound: boolean;
   notify: NotifyOn;
+  caps: Caps;
   connection?: Connection; // undefined when Claude Code's settings cannot be read
   prs: PullRequests;
   /** The sessions' pushed branches and their pull requests, by "owner/name#branch". */

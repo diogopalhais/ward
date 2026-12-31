@@ -132,7 +132,7 @@ export function App() {
       </div>
       {starting && <NewSessionPanel now={now} onDone={() => setStarting(false)} />}
       {phone && <PhonePanel now={now} />}
-      {macAlerts && snapshot && <MacAlertsPanel sound={snapshot.sound} notify={snapshot.notify} />}
+      {macAlerts && snapshot && <MacAlertsPanel sound={snapshot.sound} notify={snapshot.notify} caps={snapshot.caps} />}
       {PHONE && alerts.open && <AlertsPanel alerts={alerts} />}
       {keys.help && <ShortcutsHelp />}
       {keys.search && !PHONE && <SearchPanel sessions={sessions} onClose={() => keys.setSearch(false)} />}
@@ -1014,6 +1014,7 @@ function Meta({ session: s, now, pr }: { session: Session; now: number; pr?: Pul
   const mode = s.permissionMode ? MODES[s.permissionMode] : undefined;
   const where = s.job ? `job ${s.job.id}` : s.kind === "bg" ? "bg" : s.terminal === "other" ? s.terminalName : s.terminal;
   const high = contextHigh(s);
+  const over = s.state === "ended" ? undefined : s.over;
   const context =
     s.contextPercent != null
       ? `${Math.round(s.contextPercent)}% context${high ? ", nearly full" : ""}`
@@ -1024,12 +1025,15 @@ function Meta({ session: s, now, pr }: { session: Session; now: number; pr?: Pul
     { text: model(s.model) ?? "" },
     { text: context ?? "", warn: high, title: high ? "Claude Code compacts the conversation on its own soon" : undefined },
     { text: mode && !mode.warn ? mode.label : "", title: mode?.title },
-    { text: s.cost != null ? money(s.cost) : "" },
+    { text: !over?.cost && s.cost != null ? money(s.cost) : "" },
     { text: s.job?.tokens ? `${tokens(s.job.tokens)} tokens` : "", title: "Tokens the job has used" },
     { text: where ?? "" },
     { text: `started ${duration(now - s.activeSince)} ago`, title: `Started ${fullTime(s.activeSince)}` },
   ].filter((p) => p.text);
-  if (high) parts.unshift(...parts.splice(1, 1)); // the warning first, so truncation never hides it
+  // The warnings first, so truncation never hides them.
+  if (high) parts.unshift(...parts.splice(1, 1));
+  if (over?.cost) parts.unshift({ text: `${money(s.cost ?? 0)}, over ${money(over.cost)}`, warn: true, title: "It passed the cost you set with the bell" });
+  if (over?.minutes) parts.unshift({ text: `${duration(now - s.stateSince)} without a stop`, warn: true, title: `It passed the ${over.minutes} minutes of work you set with the bell` });
   // The work line above names a branch in another folder. "HEAD" is what Claude Code says in a folder with no branch.
   const elsewhere = !!s.work?.length && !s.work.some((w) => w.own && (w.edited || w.ahead));
   const branch = elsewhere || s.branch === "HEAD" ? undefined : s.branch;
