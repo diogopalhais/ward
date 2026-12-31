@@ -13,7 +13,7 @@ The control panel for Claude Code on your Mac. It sits beside your terminal and 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-dark.png">
-  <img alt="Ward in an 811 pixel window, shown as two panes, the top of the page and its continuation: the creatures of the agents that wait on you in the header, the day's totals, and project cards where each agent has a pixel creature and waiting agents are orange with Yes and No buttons" src="docs/images/screenshot-light.png">
+  <img alt="Ward in an 811 pixel window, shown as two panes: the top of the page, with the tabs, the day's totals and the list of agents that need you, and the cards further down. Agents that wait on you are orange, with their choices as buttons, and each agent has a pixel creature whose pose shows its state." src="docs/images/screenshot-light.png">
 </picture>
 
 Ward does three jobs: it shows the state of each agent, it shows the state of everything at once, and it lets you act without looking for the right terminal tab.
