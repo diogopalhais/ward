@@ -88,6 +88,7 @@ export function demoSnapshot(): Snapshot {
     now,
     sound: true,
     notify: { needsYou: true, finished: false },
+    caps: { cost: 3 },
     // ?demo&connect shows the notice for a Claude Code that is not connected.
     connection: new URLSearchParams(location.search).has("connect") ? { hooks: false, statusLine: "none" } : { hooks: true, statusLine: "ward" },
     limits: { fiveHour: { percent: 34, resetsAt: now + 2 * 3600_000 }, week: { percent: 82, resetsAt: now + 3 * 86400_000 } },
@@ -376,6 +377,7 @@ export function demoSnapshot(): Snapshot {
         branch: "main",
         stateSince: now - 15_000,
         waiting: { kind: "permission", text: "pnpm deploy --prod", since: now - 15_000 },
+        over: { cost: 3 },
         menu: {
           question: "Do you want to proceed?",
           selected: 0, amend: true,

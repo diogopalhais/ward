@@ -12,7 +12,8 @@ import { connect } from "./core/connect.ts";
 import { DATA_DIR } from "./core/data-dir.ts";
 import { MacAlerts } from "./core/mac/alerts.ts";
 import { Notifier } from "./core/mac/notifier.ts";
-import { Alerts } from "./core/phone/alerts.ts";
+import { capText, readCaps } from "./core/caps.ts";
+import { Alerts, alertTitle } from "./core/phone/alerts.ts";
 import { Devices } from "./core/phone/devices.ts";
 import { PhoneBuild } from "./core/phone/build.ts";
 import { listen, phoneServer } from "./core/phone/server.ts";
@@ -136,6 +137,7 @@ function ward(): Plugin {
       const watcher = new Watcher();
       void loadSettings().then((settings) => {
         watcher.setSound(settings.sound);
+        watcher.setCaps(settings.caps);
         watcher.setNotify((macAlerts.on = settings.notify));
       });
       // Notifications on this Mac, from the main server only, as the sound is.
@@ -145,6 +147,13 @@ function ward(): Plugin {
         (key) => watcher.snapshot().sessions.find((s) => s.key === key),
         (session, title, text) => void notifier.show(title, text, `${page}#s=${encodeURIComponent(session.key)}`).catch((e) => console.warn(`[ward] a notification was not shown: ${e.message}`)),
       );
+      // A limit you set for each agent. This is a warning, so it shows although the other notifications are off.
+      watcher.onCap = (session, what) => {
+        if (!IS_MAIN) return;
+        const title = alertTitle(session, capText(what, watcher.caps));
+        void notifier.show(title, session.projectName, `${page}#s=${encodeURIComponent(session.key)}`).catch((e) => console.warn(`[ward] a notification was not shown: ${e.message}`));
+        void alerts.send({ key: session.key, title, body: session.projectName });
+      };
       watcher.onFinish = (session, worked) => IS_MAIN && macAlerts.finished(session, worked);
       // A short system sound when a session starts waiting on you. Only the main server
       // plays it, so a dev server running beside it does not play it twice.
@@ -285,7 +294,7 @@ function ward(): Plugin {
         });
       }
 
-      // How this Mac tells you: { sound }, { needsYou } or { finished } turns one on or off; { test } shows a notification.
+      // How this Mac tells you: { sound }, { needsYou } or { finished } turns one on or off; { caps } sets the limits for each agent; { test } shows a notification.
       server.middlewares.use("/api/alerts", (req, res) => {
         if (!allowed(req)) {
           res.statusCode = 403;
@@ -294,6 +303,13 @@ function ward(): Plugin {
         const change = async (body: any) => {
           if (body?.test === true) return notifier.show("Ward", "Notifications work on this Mac", page);
           const settings = await loadSettings();
+          if (body?.caps) {
+            const caps = readCaps(body.caps);
+            await saveSettings({ ...settings, caps });
+            watcher.setCaps(caps);
+            if (caps.cost ?? caps.minutes) await notifier.allow();
+            return;
+          }
           if (typeof body?.sound === "boolean") {
             await saveSettings({ ...settings, sound: body.sound });
             return watcher.setSound(body.sound);

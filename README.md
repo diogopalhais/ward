@@ -45,6 +45,7 @@ Ward does three jobs: it shows the state of each agent, it shows the state of ev
 
 ### Act from the window
 
+- **Limits:** with the bell, set what an agent may cost and how long it may work without a stop. When one passes a limit, you get a notification and its card says so. The agent continues.
 - **Answer:** allow or deny permission prompts, answer questions with an option or your own words, refuse a command and say what to do instead, reply, compact, stop, or jump to the agent's pane. When Claude asks to go ahead, the card shows what it will do, summarised by Claude Haiku, with a button that names it, such as “Commit and push”. When it sends, publishes, merges or deletes something, the button asks for a second click.
 - **Undo:** Ward holds an answer, an Ok or a reply for 5 seconds before it sends it. Take it back with Undo or `u`, or press Send now. If the prompt changed in the meantime, Ward does not send it and says so.
 - **Start a plan:** when an agent has written a plan for you, its card shows the plan’s title and parts. Open it in your editor, ask for changes, or start it with one click.

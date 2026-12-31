@@ -1,6 +1,6 @@
 import { Bell, BellOff } from "lucide-react";
-import { useState } from "react";
-import type { NotifyOn } from "../core/types.ts";
+import { useId, useState } from "react";
+import type { Caps, NotifyOn } from "../core/types.ts";
 
 const demo = new URLSearchParams(location.search).has("demo");
 
@@ -22,7 +22,57 @@ export function AlertsButton({ on, open, onToggle }: { on: boolean; open: boolea
   );
 }
 
-export function AlertsPanel({ sound, notify }: { sound: boolean; notify: NotifyOn }) {
+/** One limit: a tick turns it on with a first value, and Return or leaving the field saves a change. */
+function CapRow({ value, first, label, unit, before, step, max, busy, onChange }: {
+  value?: number;
+  first: number;
+  label: string;
+  unit?: string; // after the field
+  before?: string; // in front of it
+  step: number;
+  max: number;
+  busy: boolean;
+  onChange: (value: number | undefined) => void;
+}) {
+  const [text, setText] = useState(String(value ?? first));
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    setSeen(value);
+    if (value !== undefined) setText(String(value));
+  }
+  const number = Number(text);
+  const good = number > 0 && number <= max && (step < 1 || Number.isInteger(number));
+  const save = () => value !== undefined && (good ? number !== value && onChange(number) : setText(String(value)));
+  const id = useId();
+  return (
+    <div className="flex min-h-7 flex-wrap items-center gap-x-2 text-foreground">
+      <input id={id} type="checkbox" checked={value !== undefined} disabled={busy} onChange={(e) => onChange(e.target.checked ? (good ? number : first) : undefined)} />
+      <label htmlFor={id}>{label}</label>
+      <span className="inline-flex items-center gap-1">
+        {before}
+        <input
+          type="number"
+          inputMode="decimal"
+          aria-label={`${label}${unit ? `, in ${unit}` : ", in US dollars"}`}
+          min={step}
+          max={max}
+          step={step}
+          value={text}
+          disabled={busy || value === undefined}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") save();
+          }}
+          className="h-6 w-16 rounded-md border border-border bg-card px-1.5 text-[12px] text-foreground tabular-nums focus-visible:border-ring focus-visible:outline-none disabled:text-subtle-foreground"
+        />
+        {unit}
+      </span>
+    </div>
+  );
+}
+
+export function AlertsPanel({ sound, notify, caps }: { sound: boolean; notify: NotifyOn; caps: Caps }) {
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
 
@@ -56,6 +106,12 @@ export function AlertsPanel({ sound, notify }: { sound: boolean; notify: NotifyO
       <fieldset className="mt-2">
         <legend className="mb-1 font-medium text-foreground">When an agent finishes</legend>
         {row("finished", notify.finished, "Show a notification, if it worked for over a minute")}
+      </fieldset>
+      <fieldset className="mt-2">
+        <legend className="mb-1 font-medium text-foreground">When an agent passes a limit</legend>
+        <CapRow label="It costs more than" before="$" value={caps.cost} first={20} step={0.01} max={10_000} busy={!!busy} onChange={(cost) => change("caps", { caps: { ...caps, cost } })} />
+        <CapRow label="It works without a stop for" unit="minutes" value={caps.minutes} first={60} step={1} max={1440} busy={!!busy} onChange={(minutes) => change("caps", { caps: { ...caps, minutes } })} />
+        <p className="text-muted-foreground">Ward warns you with a notification and on its card. The agent continues.</p>
       </fieldset>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <button
