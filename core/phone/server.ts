@@ -22,6 +22,7 @@ export interface PhoneActions {
   snapshot(): Snapshot;
   subscribe(listener: (s: Snapshot) => void): () => void;
   choose(key: string, index: number, seen: string): void;
+  typeAnswer(key: string, text: string, seen: string): void; // your own words, for the open prompt
   answer(key: string, kind: "ok" | "reply", text: string, seen: string): void;
   undo(key: string, id: string): void;
   sendNow(key: string, id: string): Promise<void>;
@@ -74,9 +75,10 @@ async function act(actions: PhoneActions, key: string, body: any) {
   const { action, seen, id, index, kind, text } = body ?? {};
   if (action === "choose" && Number.isInteger(index) && typeof seen === "string") {
     const label = actions.snapshot().sessions.find((s) => s.key === key)?.menu?.options[index]?.label;
-    if (label && isFreeText(label)) throw new Error("Answer this one on your Mac.");
+    if (label && isFreeText(label)) throw new Error("Type the answer.");
     return actions.choose(key, index, seen);
   }
+  if (action === "type" && typeof text === "string" && typeof seen === "string") return actions.typeAnswer(key, text.slice(0, 20_000), seen);
   if (action === "answer" && kind === "ok" && typeof seen === "string") return actions.answer(key, "ok", "yes", seen);
   if (action === "answer" && kind === "reply" && typeof text === "string" && typeof seen === "string") return actions.answer(key, "reply", text.slice(0, 20_000), seen);
   if (action === "undo" && typeof id === "string") return actions.undo(key, id);

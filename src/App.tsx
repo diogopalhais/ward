@@ -672,6 +672,7 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
   });
   useEffect(() => {
     if (s.state !== "idle") setReplying(false);
+    if (s.state === "working") setDraft("");
   }, [s.state]);
   // With an answer on its way, the card offers nothing else to send.
   const idle = s.state === "idle" && canJump(s) && !sending;
@@ -811,13 +812,13 @@ function Row({ session: s, now, pr, nested = false }: { session: Session; now: n
             now={now}
             onEdit={(text) => {
               setDraft(text);
-              setReplying(true);
+              if (s.state === "idle") setReplying(true); // a prompt has its own field
               setOpen(true);
             }}
             onError={fail}
           />
         )}
-        {s.state === "waiting" && jumpable && !sending && <MenuChoices session={s} onError={fail} onJump={jump} />}
+        {s.state === "waiting" && jumpable && !sending && <MenuChoices session={s} draft={draft} onError={fail} onJump={jump} />}
 
         {open && (
           <div id={bodyId}>

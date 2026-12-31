@@ -1,6 +1,6 @@
 import { CornerDownLeft, LogOut, MessageSquare, RotateCcw, Shrink, Square } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { isFreeText, promptId, turnId } from "../core/outbox.ts";
+import { isFreeText, promptId, turnId, typeAt } from "../core/outbox.ts";
 import { toSync } from "../core/sync.ts";
 import type { Outgoing, Session } from "../core/types.ts";
 import { needsConfirm } from "../core/suggest.ts";
@@ -23,13 +23,27 @@ export async function act(key: string, body: object): Promise<string | undefined
 }
 
 /** The choices of the prompt on the session's screen, as buttons. A click picks that option in the terminal. */
-export function MenuChoices({ session: s, onError, onJump }: { session: Session; onError: (m: string) => void; onJump: () => void }) {
+export function MenuChoices({ session: s, draft = "", onError, onJump }: { session: Session; draft?: string; onError: (m: string) => void; onJump: () => void }) {
+  const [writing, setWriting] = useState(!!draft); // your own words, in place of an option
   const [sending, setSending] = useState<number>();
   const menu = s.menu;
   // A new menu on screen clears the sent state.
   const shape = menu ? menu.options.map((o) => o.label).join("|") : "";
   useEffect(() => setSending(undefined), [shape]);
   if (!menu) return null;
+  const at = typeAt(menu);
+  const seen = promptId(s);
+  const field = writing && at !== undefined && (
+    <ReplyBox
+      key={seen}
+      session={s}
+      draft={draft}
+      label={menu.amend ? "Say what to do instead" : "Type your answer"}
+      send={(text) => act(s.key, { action: "type", text, seen })}
+      onError={onError}
+      onClose={() => setWriting(false)}
+    />
+  );
 
   async function choose(index: number) {
     setSending(index);
@@ -44,7 +58,9 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
     <ol aria-label={menu.question ?? "Choices"} className="pointer-events-auto relative mt-2 flex flex-col gap-1">
       {menu.options.map((o, i) => {
         const free = isFreeText(o.label);
-        if (free && PHONE) return <li key={o.label} className="py-1 text-[12px] text-muted-foreground">To type an answer, use the terminal on your Mac.</li>;
+        const typed = free && i === at;
+        if (typed && field) return <li key={o.label} className="-mt-1">{field}</li>;
+        if (free && !typed && PHONE) return <li key={o.label} className="py-1 text-[12px] text-muted-foreground">For “{o.label}”, use the terminal on your Mac.</li>;
         return (
           <li key={`${i}-${o.label}`}>
             <button
@@ -52,7 +68,7 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
               disabled={sending !== undefined}
               data-shortcut="option"
               data-label={o.label}
-              onClick={() => (free ? onJump() : choose(i))}
+              onClick={() => (typed ? setWriting(true) : free ? onJump() : choose(i))}
               title={[o.label, o.detail].filter(Boolean).join("\n")}
               className={cn(
                 "grid w-full min-w-0 grid-cols-[1.25rem_1fr] items-baseline gap-x-1 rounded-md border border-border bg-card px-2 py-1.5 text-left text-[12px] transition-[background-color,border-color] hover:border-foreground/25 hover:bg-foreground/[0.03] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring disabled:cursor-default",
@@ -63,7 +79,7 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
               <span className="font-mono text-[12px] text-subtle-foreground tabular-nums">{i + 1}</span>
               <span className="min-w-0">
                 <span className={cn("block text-foreground", PHONE ? "break-words" : "truncate")}>
-                  {free ? "Answer in the terminal" : o.label}
+                  {typed ? "Type an answer" : free ? "Answer in the terminal" : o.label}
                   {sending === i && <span className="text-subtle-foreground"> · sending…</span>}
                 </span>
                 {o.detail && !free && <span className={cn("block text-muted-foreground", PHONE ? "break-words" : "truncate")}>{o.detail}</span>}
@@ -72,6 +88,23 @@ export function MenuChoices({ session: s, onError, onJump }: { session: Session;
           </li>
         );
       })}
+      {menu.amend && at !== undefined && (
+        <li className={cn(field && "-mt-1")}>
+          {field || (
+            <button
+              type="button"
+              disabled={sending !== undefined}
+              data-shortcut="reply"
+              onClick={() => setWriting(true)}
+              title="Refuse this, and tell Claude what to do instead (r)"
+              className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] text-muted-foreground transition-[background-color,color] hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+            >
+              <MessageSquare size={11} strokeWidth={2} aria-hidden />
+              No, and say what to do instead
+            </button>
+          )}
+        </li>
+      )}
     </ol>
   );
 }
@@ -99,7 +132,7 @@ export function OutgoingAnswer({ session: s, outgoing: out, now, onEdit, onError
   async function send(action: "undo" | "sendNow") {
     const error = await act(s.key, { action, id: out.id });
     if (error) onError(error);
-    else if (action === "undo" && out.kind === "reply") onEdit(out.text);
+    else if (action === "undo" && (out.kind === "reply" || out.kind === "typed")) onEdit(out.text);
   }
 
   const button =
@@ -126,7 +159,7 @@ export function OutgoingAnswer({ session: s, outgoing: out, now, onEdit, onError
             title={failed ? undefined : "Take the answer back before it is sent (u)"}
             className={cn(button, "text-foreground")}
           >
-            {!failed ? "Undo" : out.kind === "reply" ? "Edit the message" : "Dismiss"}
+            {!failed ? "Undo" : out.kind === "reply" || out.kind === "typed" ? "Edit the message" : "Dismiss"}
           </button>
           {!failed && (
             <button type="button" onClick={() => send("sendNow")} title="Send it without the wait" className={cn(button, "text-muted-foreground hover:text-foreground")}>
@@ -253,8 +286,8 @@ export function NotNowButton({ session: s, className, onError }: { session: Sess
   );
 }
 
-/** A field to send the next message to an idle session. */
-export function ReplyBox({ session: s, draft = "", onError, onClose }: { session: Session; draft?: string; onError: (m: string) => void; onClose: () => void }) {
+/** A field to send the next message to an idle session, or with `send`, your own words to an open prompt. */
+export function ReplyBox({ session: s, draft = "", label = "Reply", send: deliver, onError, onClose }: { session: Session; draft?: string; label?: string; send?: (text: string) => Promise<string | undefined>; onError: (m: string) => void; onClose: () => void }) {
   const [text, setText] = useState(draft);
   const [sending, setSending] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -264,7 +297,7 @@ export function ReplyBox({ session: s, draft = "", onError, onClose }: { session
     e?.preventDefault();
     if (!text.trim() || sending) return;
     setSending(true);
-    const error = await act(s.key, { action: "answer", kind: "reply", text, seen: turnId(s) });
+    const error = await (deliver?.(text) ?? act(s.key, { action: "answer", kind: "reply", text, seen: turnId(s) }));
     setSending(false);
     if (error) onError(error);
     else {
@@ -276,7 +309,7 @@ export function ReplyBox({ session: s, draft = "", onError, onClose }: { session
   return (
     <form onSubmit={send} className="pointer-events-auto relative mt-2 flex items-end gap-1.5">
       <label className="sr-only" htmlFor={`reply-${s.key}`}>
-        Reply to {s.title}
+        {label}: {s.title}
       </label>
       <textarea
         ref={input}
@@ -284,8 +317,8 @@ export function ReplyBox({ session: s, draft = "", onError, onClose }: { session
         rows={1}
         value={text}
         disabled={sending}
-        aria-label={`Reply to ${s.title}`}
-        placeholder={PHONE ? "Reply…" : "Reply… (Esc to close)"}
+        aria-label={`${label}: ${s.title}`}
+        placeholder={PHONE ? `${label}…` : `${label}… (Esc to close)`}
         onChange={(e) => {
           setText(e.target.value);
           const el = e.target;

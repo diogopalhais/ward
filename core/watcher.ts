@@ -16,7 +16,7 @@ import { DATA_DIR } from "./data-dir.ts";
 import { GitHub } from "./github.ts";
 import { HookStore } from "./hooks.ts";
 import { sessionWork } from "./work.ts";
-import { Outbox, promptId, turnId } from "./outbox.ts";
+import { Outbox, promptId, typeAt, turnId } from "./outbox.ts";
 import { answerMessage, QuestionStore } from "./questions.ts";
 import { readPlan } from "./plan.ts";
 import { hasPlan, readyPlan, saysStart, settlePlan, startPrompt } from "./plan-file.ts";
@@ -35,7 +35,7 @@ import { fileDiff } from "./diff.ts";
 import { editors, openFile, openInEditor } from "./editor.ts";
 import { readJobs } from "./jobs.ts";
 import { ServiceScanner, type FoundService } from "./services.ts";
-import { exitChoice, inputFree, inputText, parseMenu, pickOption, pressKeys, readScreen, typeText } from "./screen.ts";
+import { exitChoice, inputFree, inputText, parseMenu, pickOption, typeOption, pressKeys, readScreen, typeText } from "./screen.ts";
 import { ancestorIn, focus, forget, terminalOf } from "./terminal.ts";
 import { TranscriptReader } from "./transcript.ts";
 import type { Connection, Job, NotifyOn, Project, Service, Session, SessionState, Snapshot } from "./types.ts";
@@ -185,15 +185,25 @@ export class Watcher {
     this.outbox.hold(key, "choice", option.label, () => this.pick(key, index, seen));
   }
 
+  /** Answers the prompt with your own words, after a hold that you can undo. */
+  typeAnswer(key: string, text: string, seen: string) {
+    const s = this.actionable(key);
+    const message = text.trim();
+    if (!message) throw new Error("The answer is empty.");
+    const index = s.menu && typeAt(s.menu);
+    if (index === undefined || promptId(s) !== seen) throw new Error("The prompt changed. Look at it again.");
+    this.outbox.hold(key, "typed", message, () => this.pick(key, index, seen, message));
+  }
+
   /** Picks the option in the terminal, if the prompt there is still the one you saw. */
-  private async pick(key: string, index: number, seen: string) {
+  private async pick(key: string, index: number, seen: string, text?: string) {
     await this.fresh();
     const s = this.actionable(key);
     const terminal = await terminalOf(s.pid);
     const menu = parseMenu(await readScreen(terminal));
     if (!menu) throw new Error("The prompt is no longer open.");
     if (promptId({ waiting: s.waiting, menu }) !== seen) throw new Error("The prompt changed. Look at it again.");
-    await pickOption(terminal, menu, index);
+    await (text === undefined ? pickOption(terminal, menu, index) : typeOption(terminal, menu, index, text));
     await sleep(400); // let the menu close, so the card does not offer it again
     await this.fresh();
   }
@@ -647,7 +657,7 @@ export class Watcher {
       // You answered in the terminal, or the session ended: the held answer has no prompt left.
       for (const [key, { session: s }] of this.tracked) {
         const out = this.outbox.get(key);
-        if (out && (s.state === "ended" || (out.kind === "choice" && out.state !== "sending" && s.state !== "waiting"))) this.outbox.drop(key);
+        if (out && (s.state === "ended" || ((out.kind === "choice" || out.kind === "typed") && out.state !== "sending" && s.state !== "waiting"))) this.outbox.drop(key);
       }
       await this.deliver();
       const shown = new Set([...this.tracked.values()].map((t) => t.session.projectKey));

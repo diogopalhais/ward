@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { exitChoice, movesTo, parseMenu } from "../core/screen.ts";
+import { typeAt } from "../core/outbox.ts";
+import { exitChoice, holds, movesTo, parseMenu, typeOption } from "../core/screen.ts";
+import type { Terminal } from "../core/terminal.ts";
 
 const screen = (name: string) => readFileSync(new URL(`./fixtures/${name}.txt`, import.meta.url), "utf8");
 
@@ -72,4 +74,48 @@ test("/exit with background work running: Claude Code asks first, and Exit and s
   assert.equal(menu.selected, 0);
   assert.equal(exitChoice(menu), 0);
   assert.equal(exitChoice({ ...menu, options: [{ label: "Yes" }, { label: "No" }] }), undefined);
+});
+
+const pane = (...screens: string[]) => {
+  const sent: string[] = [];
+  let at = 0;
+  return {
+    sent,
+    read: async () => screen(screens[Math.min(at++, screens.length - 1)]!),
+    press: async (_t: unknown, keys: string[]) => void sent.push(...keys),
+    type: async (_t: unknown, text: string) => void sent.push(text),
+    patience: 400,
+  };
+};
+const here = { app: "iTerm", session: "x" } as Terminal;
+
+test("your own words answer a question: Enter comes after the text shows", async () => {
+  const menu = { ...parseMenu(screen("typing-free"))!, selected: 0 };
+  assert.equal(typeAt(menu), 2);
+  const p = pane("typing-free", "typing-free", "typing-typed");
+  await typeOption(here, menu, 2, "hello green\nsecond line", p);
+  assert.deepEqual(p.sent, ["down", "down", "hello green\nsecond line", "enter"]);
+});
+
+test("your own words refuse a permission: Tab opens the field on No", async () => {
+  const menu = parseMenu(screen("permission"))!;
+  assert.equal(menu.amend, true);
+  assert.equal(typeAt(menu), 3);
+  const open = parseMenu(screen("typing-tab"))!;
+  const before = { ...open, amend: true };
+  const p = pane("typing-tab", "typing-tab", "typing-tabtyped");
+  await typeOption(here, before, 3, "say only the word pineapple", p);
+  assert.deepEqual(p.sent, ["\t", "say only the word pineapple", "enter"]);
+});
+
+test("text that does not show is never sent", async () => {
+  const menu = parseMenu(screen("typing-free"))!;
+  const p = pane("typing-free");
+  await assert.rejects(typeOption(here, menu, 2, "hello green", p), /did not show/);
+  assert.ok(!p.sent.includes("enter"));
+  assert.equal(holds(parseMenu(screen("typing-typed")), 2, "something else"), false);
+});
+
+test("a prompt with no text option takes no words", () => {
+  assert.equal(typeAt(parseMenu(screen("trust"))!), undefined);
 });
