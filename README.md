@@ -90,6 +90,12 @@ Ward then has its own window and a Dock icon that counts the agents that need yo
 
 The script builds the app on your Mac, so it needs Apple’s command line tools (`xcode-select --install`). Run it again after you move the folder or change a port.
 
+## Update
+
+When GitHub has a newer Ward, **Update** appears at the top of the window, with what is new. **Update and restart** gets it, builds it and restarts the server; your agents keep running, and the page loads again by itself. If a step fails, the version before stays in use.
+
+Ward looks every half hour and when you come back to its window. It updates only a folder that is on `main` and has no changes of its own. If you installed Ward before it had this button, run `scripts/install.sh` once.
+
 ## Keep it beside your terminal
 
 ```bash
@@ -97,7 +103,7 @@ scripts/install.sh              # start Ward at login, add the ward command and 
 scripts/install.sh --uninstall  # remove all three
 ```
 
-- A login agent starts the server at login and restarts it if it stops. Its log is `~/Library/Logs/ward.log`. While it runs, `pnpm dev` stops with "Found another Vite dev process", because the server is already running.
+- A login agent starts the server at login and restarts it if it stops. Its log is `~/Library/Logs/ward.log`. It gives out a finished build of the page, so changes to the files show only after an update or a restart.
 - The `ward` command opens Ward from any terminal, in its app when you installed it, and starts it first if needed. `ward stop` stops it.
 - An iTerm script adds Ward to the Toolbelt each time iTerm starts, and opens the Toolbelt in each window. It needs iTerm's Python runtime (**Scripts › Manage › Install Python Runtime**). Then tick **View › Toolbelt › Ward** once.
 - Run the script again after you move the folder, change Node or change a port.
@@ -157,7 +163,7 @@ scripts/dev.sh --stop      # stop the dev server; the folder stays
 
 To change the branch from the window, click the branch name in the dev page's header, or the branch button in the main Ward's header. It refuses while the dev folder has uncommitted files or an agent works in it. Branches from before the dev server cannot run there.
 
-Do the branch work in `~/projects/ward-dev`. A login agent keeps its server running, and it reloads as files change. The main server passes hooks and status lines on, so the dev page shows prompts and cost too. Only the main server plays the sound. The dev page says `dev` and its branch in the header. Merge the branch to main when it is ready, and http://ward.localhost:29273 shows it.
+Do the branch work in `~/projects/ward-dev`. A login agent keeps its server running, and it reloads as files change. The main server passes hooks and status lines on, so the dev page shows prompts and cost too. Only the main server plays the sound. The dev page says `dev` and its branch in the header. Merge the branch to main when it is ready, and **Update** in the main Ward brings it in.
 
 ## License
 

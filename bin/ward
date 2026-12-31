@@ -40,7 +40,7 @@ start() {
     [[ -f "$WARD_REPO/node_modules/vite/bin/vite.js" ]] || { echo "Install Ward's packages first: cd $WARD_REPO && pnpm install" >&2; exit 1; }
     command -v node >/dev/null || { echo "node is not on PATH: install it first." >&2; exit 1; }
     mkdir -p "${LOG:h}"
-    (cd "$WARD_REPO" && nohup node node_modules/vite/bin/vite.js >>"$LOG" 2>&1 </dev/null &)
+    (cd "$WARD_REPO" && nohup node bin/ward-server.mjs >>"$LOG" 2>&1 </dev/null &)
   fi
   for _ in {1..40}; do
     is_ward "$WARD_MAIN_PORT" && return

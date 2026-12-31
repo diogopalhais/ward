@@ -508,6 +508,16 @@ export interface NotifyOn {
   finished: boolean;
 }
 
+/** A newer Ward on GitHub, and how far its update is: see core/update.ts. */
+export interface UpdateState {
+  changes: string[]; // titles, newest first
+  more: number; // changes beyond those
+  app: boolean; // Ward.app changes too
+  blocked?: string; // why it cannot update now
+  step?: string; // what the update does now
+  error?: string; // why the last one failed
+}
+
 /** The limits you set for each agent: see core/caps.ts. */
 export interface Caps {
   cost?: number; // US dollars, for the whole conversation
@@ -519,6 +529,8 @@ export interface Snapshot {
   sound: boolean;
   notify: NotifyOn;
   caps: Caps;
+  update?: UpdateState;
+  build?: string; // the built page this server gives out; a page from another build loads again
   connection?: Connection; // undefined when Claude Code's settings cannot be read
   prs: PullRequests;
   /** The sessions' pushed branches and their pull requests, by "owner/name#branch". */
